@@ -1,0 +1,54 @@
+import type { ReactNode } from "react";
+import { AlertTriangle, Inbox, RefreshCw } from "lucide-react";
+import { cn } from "@/utils/format";
+
+interface EmptyStateProps {
+  title: string;
+  description?: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}
+
+export function EmptyState({ title, description, icon, action, className }: EmptyStateProps) {
+  return (
+    <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink-100 text-ink-400">
+        {icon ?? <Inbox className="h-6 w-6" />}
+      </div>
+      <p className="mt-4 text-sm font-semibold text-ink-900">{title}</p>
+      {description ? (
+        <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-500">{description}</p>
+      ) : null}
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}
+
+interface ErrorStateProps {
+  message: string;
+  onRetry?: () => void;
+  className?: string;
+}
+
+export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
+  return (
+    <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
+        <AlertTriangle className="h-6 w-6" />
+      </div>
+      <p className="mt-4 text-sm font-semibold text-ink-900">Something went wrong</p>
+      <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-500">{message}</p>
+      {onRetry ? (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:bg-ink-50"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Try again
+        </button>
+      ) : null}
+    </div>
+  );
+}
