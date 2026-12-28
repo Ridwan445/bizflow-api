@@ -27,4 +27,10 @@ protection.
 
 ## Brand
 
-Brand tokens (colour, type, radii) live in `tailwind.config.js` and the logo placeholder lives in `src/components/brand/Logo.tsx`. The mark in that file is a temporary placeholder until the approved HUBER logo artwork is supplied.
+The approved HUBER artwork lives in `src/assets/brand/` (`mark-*` for the symbol, `lockup-*` for
+symbol + wordmark; `forest` for light surfaces, `lime` for dark ones) and is rendered by
+`src/components/brand/Logo.tsx`. Do not redraw or restyle it.
+
+Colour tokens live in `tailwind.config.js`. The only brand colours are HUBER lime `#CBFD3D` and
+HUBER forest `#0A342A`; `brand-*` maps lime washes (50–500) to forest (600–900) so tinted surfaces
+use lime and text/solid fills use forest. `lime-*` and `forest-*` are available directly.

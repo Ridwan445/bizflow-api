@@ -1,31 +1,62 @@
 /** @type {import('tailwindcss').Config} */
+
+// HUBER brand palette — the only two brand colours, taken from the approved
+// logo artwork. Do not substitute other values.
+const lime = {
+  50: "#F7FFE3",
+  100: "#EDFCC4",
+  200: "#DFF89A",
+  300: "#D2F86B",
+  400: "#CBFD3D", // HUBER lime
+  500: "#A8D91F",
+  600: "#84B00F",
+  700: "#5F7F08",
+};
+
+const forest = {
+  50: "#F1F7F3",
+  100: "#DEEDE5",
+  200: "#BFDACC",
+  300: "#93BEAB",
+  400: "#5D977F",
+  500: "#35705A",
+  600: "#0A342A", // HUBER forest
+  700: "#082B23",
+  800: "#06211B",
+  900: "#041713",
+};
+
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        ink: {
-          DEFAULT: "#0B1A14",
-          900: "#0B1A14",
-          800: "#12251D",
-          700: "#1B2C24",
-          600: "#2C3E35",
-          500: "#4A5A52",
-          400: "#6B7A72",
-          300: "#93A29A",
-          200: "#C3CEC8",
-        },
+        lime,
+        forest,
+        // `brand` is the working scale the app uses: lime washes for tinted
+        // surfaces, forest for text and solid fills.
         brand: {
-          50: "#ECFAF3",
-          100: "#D3F3E2",
-          200: "#A7E7C6",
-          300: "#6FD6A4",
-          400: "#34C084",
-          500: "#12B76A",
-          600: "#0B8455",
-          700: "#096B46",
-          800: "#075437",
-          900: "#053D28",
+          50: lime[50],
+          100: lime[100],
+          200: lime[200],
+          300: lime[300],
+          400: lime[400],
+          500: lime[500],
+          600: forest[600],
+          700: forest[700],
+          800: forest[800],
+          900: forest[900],
+        },
+        ink: {
+          DEFAULT: "#0A1F19",
+          900: "#0A1F19",
+          800: "#102A23",
+          700: "#18352C",
+          600: "#2A4139",
+          500: "#465B52",
+          400: "#667A71",
+          300: "#8FA29A",
+          200: "#C2D2C9",
         },
         accent: {
           50: "#FFF8E7",
@@ -35,8 +66,8 @@ export default {
           500: "#F0A11E",
           600: "#C77F0B",
         },
-        canvas: "#F5F7F5",
-        line: "#E3E8E4",
+        canvas: "#F4F7F4",
+        line: "#E2E9E4",
         danger: {
           DEFAULT: "#D92D20",
           50: "#FEF3F2",
@@ -55,8 +86,8 @@ export default {
         display: ["Plus Jakarta Sans", "Inter", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        card: "0 1px 2px rgba(11, 26, 20, 0.04), 0 8px 24px -16px rgba(11, 26, 20, 0.18)",
-        lift: "0 24px 60px -32px rgba(11, 26, 20, 0.35)",
+        card: "0 1px 2px rgba(10, 31, 25, 0.04), 0 8px 24px -16px rgba(10, 31, 25, 0.18)",
+        lift: "0 24px 60px -32px rgba(10, 31, 25, 0.35)",
       },
       borderRadius: {
         "2xl": "1rem",

@@ -14,7 +14,7 @@ interface TrendChartProps {
   currency?: boolean;
 }
 
-export function TrendChart({ data, id, color = "#0B8455", height = 220, currency = true }: TrendChartProps) {
+export function TrendChart({ data, id, color = "#0A342A", height = 220, currency = true }: TrendChartProps) {
   const gradientId = `trend-${id}`;
 
   return (
@@ -27,22 +27,22 @@ export function TrendChart({ data, id, color = "#0B8455", height = 220, currency
               <stop offset="100%" stopColor={color} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid vertical={false} stroke="#E3E8E4" strokeDasharray="4 4" />
+          <CartesianGrid vertical={false} stroke="#E2E9E4" strokeDasharray="4 4" />
           <XAxis
             dataKey="label"
             axisLine={false}
             tickLine={false}
             dy={8}
-            tick={{ fill: "#6B7A72", fontSize: 12 }}
+            tick={{ fill: "#667A71", fontSize: 12 }}
           />
           <YAxis
             axisLine={false}
             tickLine={false}
             width={56}
-            tick={{ fill: "#93A29A", fontSize: 11 }}
+            tick={{ fill: "#8FA29A", fontSize: 11 }}
             tickFormatter={(value: number) => (currency ? `₦${Math.round(value / 1000)}k` : String(value))}
           />
-          <Tooltip content={<ChartTooltip currency={currency} />} cursor={{ stroke: "#A7E7C6", strokeWidth: 1 }} />
+          <Tooltip content={<ChartTooltip currency={currency} />} cursor={{ stroke: "#DFF89A", strokeWidth: 1 }} />
           <Area
             type="monotone"
             dataKey="value"

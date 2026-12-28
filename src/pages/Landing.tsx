@@ -120,7 +120,14 @@ export default function Landing() {
                 Rides · Captains · AutoCare
               </Badge>
               <h1 className="mt-5 font-display text-[38px] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-[52px] xl:text-[58px]">
-                The city moves <span className="text-brand-600">on HUBER.</span>
+                The city moves{" "}
+                <span className="relative inline-block">
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-[-0.06em] bottom-[0.05em] top-[0.36em] rounded-[0.3em] bg-lime-400"
+                  />
+                  <span className="relative">on HUBER.</span>
+                </span>
               </h1>
               <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-ink-500">
                 Book a trusted ride in seconds, earn on your own schedule as a captain, and keep your car road-ready with
@@ -165,19 +172,19 @@ export default function Landing() {
                   className="relative mt-4 h-40 overflow-hidden rounded-2xl bg-brand-50 ring-1 ring-brand-100"
                   style={{
                     backgroundImage:
-                      "linear-gradient(#D9EFE4 1px, transparent 1px), linear-gradient(90deg, #D9EFE4 1px, transparent 1px)",
+                      "linear-gradient(#E2F2BC 1px, transparent 1px), linear-gradient(90deg, #E2F2BC 1px, transparent 1px)",
                     backgroundSize: "32px 32px",
                   }}
                 >
                   <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 160" fill="none" aria-hidden>
                     <path
                       d="M58 120C104 120 104 66 172 66s96-28 158-16"
-                      stroke="#0B8455"
+                      stroke="#0A342A"
                       strokeWidth="3.5"
                       strokeLinecap="round"
                     />
-                    <circle cx="58" cy="120" r="7" fill="#0B8455" stroke="#FFFFFF" strokeWidth="3" />
-                    <circle cx="330" cy="50" r="7" fill="#F5B93F" stroke="#FFFFFF" strokeWidth="3" />
+                    <circle cx="58" cy="120" r="7" fill="#0A342A" stroke="#FFFFFF" strokeWidth="3" />
+                    <circle cx="330" cy="50" r="7" fill="#84B00F" stroke="#FFFFFF" strokeWidth="3" />
                   </svg>
                   <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink-600">
                     Lekki Phase 1
@@ -461,13 +468,14 @@ export default function Landing() {
         </section>
 
         <section className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-gradient-to-br from-brand-700 to-brand-600 px-6 py-12 text-center text-white sm:px-10">
+          <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 px-6 py-12 text-center text-white sm:px-10">
+            <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 -z-10 h-64 w-64 rounded-full bg-lime-400/25 blur-3xl" />
             <h2 className="font-display text-[30px] font-extrabold tracking-tight sm:text-[38px]">Ready to move?</h2>
             <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/80">
               Open the HUBER demo to explore the passenger, captain, AutoCare and admin experiences.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link to="/passenger" className={buttonStyles("secondary", "lg", "border-transparent bg-white text-brand-700 hover:bg-brand-50 hover:text-brand-800")}>
+              <Link to="/passenger" className={buttonStyles("primary", "lg")}>
                 Book a ride
                 <ArrowRight className="h-4 w-4" />
               </Link>
