@@ -21,10 +21,9 @@ import { ProductThumb } from "@/components/products/ProductThumb";
 import { useFetch } from "@/hooks/useFetch";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { productService } from "@/services/productService";
 import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type AdjustMode = "SET" | "ADD" | "REMOVE";
 
@@ -32,10 +31,9 @@ export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
   const { push } = useToast();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "products:write");
+  const { can } = usePermissions();
+  const canWrite = can("products:write");
 
   const { data: product, loading, error, reload } = useFetch(
     () => (id ? productService.get(id) : Promise.reject(new Error("Missing product id"))),

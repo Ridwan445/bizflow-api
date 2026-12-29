@@ -11,10 +11,9 @@ import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { useFetch } from "@/hooks/useFetch";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { expenseService } from "@/services/expenseService";
 import { formatCurrency, formatDate } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 function DetailRow({
   label,
@@ -38,9 +37,8 @@ export default function ExpenseDetailPage() {
   const navigate = useNavigate();
   const { push } = useToast();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "expenses:write");
+  const { can } = usePermissions();
+  const canWrite = can("expenses:write");
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);

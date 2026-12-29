@@ -15,12 +15,11 @@ import { Modal, ConfirmDialog } from "@/components/ui/Modal";
 import { ErrorState } from "@/components/ui/EmptyState";
 import { useFetch } from "@/hooks/useFetch";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { customerService } from "@/services/customerService";
 import type { Sale } from "@/types";
 import { formatCurrency, formatDate, formatDateTime } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const BackLink = () => (
   <Link to="/customers" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-500 transition hover:text-brand-700">
@@ -33,10 +32,9 @@ export default function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
   const { push } = useToast();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "customers:write");
+  const { can } = usePermissions();
+  const canWrite = can("customers:write");
 
   const { data, loading, error, reload } = useFetch(
     () => customerService.get(id ?? ""),
@@ -197,7 +195,7 @@ export default function CustomerDetailPage() {
             <CardTitle>Purchase history</CardTitle>
             <CardDescription>Sales recorded for this customer</CardDescription>
           </div>
-          {can(role, "sales:write") ? (
+          {can("sales:write") ? (
             <Link to="/sales/new" className="text-xs font-semibold text-brand-700 hover:underline">
               Record a sale
             </Link>

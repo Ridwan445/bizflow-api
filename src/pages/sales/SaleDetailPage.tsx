@@ -12,21 +12,19 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Avatar } from "@/components/ui/Avatar";
 import { useFetch } from "@/hooks/useFetch";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { saleService } from "@/services/saleService";
 import type { SaleItem } from "@/types";
 import { formatCurrency, formatDate, formatDateTime } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function SaleDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { push } = useToast();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "sales:write");
+  const { can } = usePermissions();
+  const canWrite = can("sales:write");
 
   const { data: sale, loading, error, reload } = useFetch(() => saleService.get(id), [id, currentBusiness?.id]);
 

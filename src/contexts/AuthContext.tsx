@@ -14,6 +14,8 @@ interface AuthContextValue {
   isBootstrapping: boolean;
   login: (input: LoginInput) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
+  /** Creates or connects the account behind an invitation and signs it in. */
+  acceptInvitation: (token: string, input: { name: string; password: string }) => Promise<User>;
   logout: () => void;
   updateUser: (patch: Partial<User>) => void;
 }
@@ -53,15 +55,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   /* A stored session is only trusted while the account behind it still exists
-     and is not suspended. */
+     and is not suspended. The account is then re-read from the API, so a role
+     change, a new membership or an expired session is honoured on page load. */
   useEffect(() => {
     const stored = readStoredUser();
-    if (!stored || !localStorage.getItem(TOKEN_KEY)) {
+    const storedToken = localStorage.getItem(TOKEN_KEY);
+    if (!stored || !storedToken) {
       setBootstrapping(false);
       return;
     }
-    if (!authService.restore(stored)) clearSession();
-    setBootstrapping(false);
+    if (!authService.restore(stored)) {
+      clearSession();
+      setBootstrapping(false);
+      return;
+    }
+
+    let active = true;
+    authService
+      .me()
+      .then((fresh) => {
+        if (!active) return;
+        localStorage.setItem(USER_KEY, JSON.stringify(fresh));
+        setUser(fresh);
+      })
+      .catch(() => {
+        if (active) clearSession();
+      })
+      .finally(() => {
+        if (active) setBootstrapping(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [clearSession]);
 
   useEffect(() => {
@@ -95,6 +121,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persist],
   );
 
+  const acceptInvitation = useCallback(
+    async (inviteToken: string, input: { name: string; password: string }) => {
+      const session = await authService.acceptInvitation(inviteToken, input);
+      persist(session.token, session.user);
+      return session.user;
+    },
+    [persist],
+  );
+
   const updateUser = useCallback((patch: Partial<User>) => {
     setUser((current) => {
       if (!current) return current;
@@ -113,10 +148,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isBootstrapping,
       login,
       register,
+      acceptInvitation,
       logout,
       updateUser,
     }),
-    [user, token, isBootstrapping, login, register, logout, updateUser],
+    [user, token, isBootstrapping, login, register, acceptInvitation, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

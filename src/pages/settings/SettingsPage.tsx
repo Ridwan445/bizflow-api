@@ -12,6 +12,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { ErrorState } from "@/components/ui/EmptyState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { USE_MOCK_API } from "@/services/api";
 
 type Section = "account" | "profile" | "password" | "notifications";
 
@@ -101,6 +102,21 @@ function AccountSection() {
           </CardFooter>
         </Card>
       </form>
+
+      {USE_MOCK_API ? (
+        <Card className="border-amber-200 bg-amber-50/40">
+          <CardContent className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <AlertTriangle className="h-4 w-4" />
+            </span>
+            <p className="text-xs leading-relaxed text-ink-600">
+              <span className="font-semibold text-ink-800">Preview data.</span> BizFlow is running on
+              this browser&apos;s local workspace until the Express API is connected. Accounts,
+              businesses and records stay in this browser, and the API will own them once connected.
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card className="border-rose-200">
         {cardTitle(

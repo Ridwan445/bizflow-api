@@ -10,27 +10,29 @@ import { StaffStatusBadge } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/Modal";
 import { useFetch } from "@/hooks/useFetch";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { usePermissions } from "@/hooks/usePermissions";
+import { PermissionEditor } from "@/components/staff/PermissionEditor";
 import { staffService } from "@/services/staffService";
 import { ROLE_LABELS } from "@/types";
-import type { Role, StaffStatus } from "@/types";
+import type { Permission, Role, StaffStatus } from "@/types";
 import { formatDate, formatDateTime } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { permissionsForRole } from "@/utils/permissions";
 
 export default function StaffDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
   const { push } = useToast();
-  const role = currentBusiness?.role ?? user?.role;
-  const canManage = can(role, "staff:manage");
+  const { role: myRole, can } = usePermissions();
+  const canManage = can("staff:manage");
 
   const { data: member, loading, error, reload } = useFetch(() => staffService.get(id), [currentBusiness?.id, id]);
 
   const [nextRole, setNextRole] = useState<Role | null>(null);
   const [roleSaving, setRoleSaving] = useState(false);
+  const [permissions, setPermissions] = useState<Permission[] | null>(null);
+  const [permissionsSaving, setPermissionsSaving] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -43,11 +45,36 @@ export default function StaffDetailPage() {
       await staffService.update(member.id, { role: nextRole });
       push({ title: "Role updated", description: `${member.name} is now ${ROLE_LABELS[nextRole]}.` });
       setNextRole(null);
+      /* A new role starts from its own defaults until the owner tailors it. */
+      setPermissions(null);
       reload();
     } catch {
       push({ title: "Could not update role", description: "Please try again.", variant: "error" });
     } finally {
       setRoleSaving(false);
+    }
+  };
+
+  const handlePermissionsSave = async () => {
+    if (!member || permissions === null) return;
+    setPermissionsSaving(true);
+    try {
+      await staffService.update(member.id, { permissions });
+      push({
+        title: "Permissions updated",
+        description: `${member.name}'s access was tailored for this business.`,
+        variant: "success",
+      });
+      setPermissions(null);
+      reload();
+    } catch (updateError) {
+      push({
+        title: "Could not update permissions",
+        description: updateError instanceof Error ? updateError.message : "Please try again.",
+        variant: "error",
+      });
+    } finally {
+      setPermissionsSaving(false);
     }
   };
 
@@ -186,7 +213,7 @@ export default function StaffDetailPage() {
               <Field label="Role" htmlFor="member-role" hint="Applies to this business only.">
                 <Select id="member-role" value={roleValue} disabled={roleSaving || !canManage}
                   onChange={(event) => setNextRole(event.target.value as Role)}>
-                  <option value="OWNER">Owner</option>
+                  {myRole === "OWNER" ? <option value="OWNER">Owner</option> : null}
                   <option value="ADMIN">Admin</option>
                   <option value="ACCOUNTANT">Accountant</option>
                   <option value="STAFF">Staff</option>
@@ -197,6 +224,45 @@ export default function StaffDetailPage() {
               <CardFooter className="justify-end">
                 <Button size="sm" loading={roleSaving} disabled={nextRole === null || nextRole === member.role} onClick={handleRoleSave}>
                   Save role
+                </Button>
+              </CardFooter>
+            ) : null}
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-brand-600" />
+                  Permissions
+                </CardTitle>
+                <CardDescription>Exactly what {member.name} can open in this business.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {member.role === "OWNER" ? (
+                <p className="rounded-xl border border-ink-200/70 bg-ink-50/60 p-3.5 text-xs leading-relaxed text-ink-600">
+                  An owner always has full access to this business. Change the role first if this
+                  person should have limited access.
+                </p>
+              ) : (
+                <PermissionEditor
+                  role={member.role}
+                  value={permissions ?? member.permissions ?? permissionsForRole(member.role)}
+                  onChange={setPermissions}
+                  disabled={!canManage || permissionsSaving}
+                />
+              )}
+            </CardContent>
+            {canManage && member.role !== "OWNER" ? (
+              <CardFooter className="justify-end">
+                <Button
+                  size="sm"
+                  loading={permissionsSaving}
+                  disabled={permissions === null}
+                  onClick={handlePermissionsSave}
+                >
+                  Save permissions
                 </Button>
               </CardFooter>
             ) : null}

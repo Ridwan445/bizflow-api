@@ -42,26 +42,53 @@ Copy `.env.example` to `.env` and adjust:
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_API_BASE_URL` | Base URL of the Express API (default `http://localhost:5000/api`). |
+| `VITE_API_BASE_URL` | Base URL of the Express API (default `http://localhost:5000/api/v1`). |
 | `VITE_USE_MOCK_API` | `true` (default) uses the in-browser store. `false` sends every request to `VITE_API_BASE_URL`. |
 | `VITE_SUPER_ADMIN_EMAIL` | Email of the platform operator account that opens `/admin`. |
 | `VITE_SUPER_ADMIN_PASSWORD` | Password for that account. Change it for any real deployment. |
 
-## Roles and permissions
+## One login, role-based workspaces
 
-Every user holds a role **inside a business**, and a user can belong to several
-businesses with a different role in each. Navigation, routes and actions are
-filtered from one table in `src/utils/permissions.ts`:
+Everyone signs in at `/login` with an email address and a password. Nobody picks a
+role on that form: the role comes from the business membership the backend
+returns, so the same screen works for an owner, an administrator, an accountant
+and a staff member.
 
-| Role | Can do |
-| --- | --- |
-| **Owner** | Everything, including business settings and adding another business. |
-| **Admin** | Day-to-day operations: sales, products, stock, customers, expenses, invoices, reports, staff. No business settings. |
-| **Accountant** | Sales records, customers, expenses, invoices, reports. Read-only products and stock. |
-| **Staff** | Sales, products, stock and customers. No expenses, invoices, reports or staff. |
+A user can belong to several businesses with a different role in each. The
+sidebar business switcher changes the active membership, and the dashboard,
+navigation, permissions and records all follow the newly selected business. With
+a single membership the switcher simply shows that business.
 
-The frontend hides what a role cannot use; the Express API remains the source of
-truth and must enforce the same rules.
+| Role | Dashboard | Navigation |
+| --- | --- | --- |
+| **Owner** | Full operational overview | Overview, Sales, Products, Inventory, Customers, Expenses, Invoices, Reports, Staff management, Business settings |
+| **Admin** | Full operational overview | Operations only — financial reports and business settings are not granted by default |
+| **Accountant** | Finance workspace (revenue, expenses, profit, receivables) | Overview, Sales records, Expenses, Invoices, Payments, Customer balances, Financial reports |
+| **Staff** | Simple counter view (today's sales, stock warnings) | My dashboard, Sales / POS, Products, Inventory, Customers, My profile |
+
+Role defaults live in `src/utils/permissions.ts`. An owner can tailor one
+person's access when inviting them (or later, from the team member's page), so a
+staff member no longer has to get exactly the same access as every other staff
+member. A membership with its own permission list uses it; otherwise the role
+defaults apply.
+
+The frontend hides what a role cannot use and blocks restricted routes with the
+same table. The Express API remains the source of truth and must enforce the same
+rules — hiding a button is never the only protection.
+
+## Authentication and invitations
+
+Sign-up creates a business and an owner membership. There is no role selector and
+no way to register into a privileged role.
+
+Staff are invited by an owner or administrator from **Staff management → Invite
+staff**: full name, email, business role and a permission checklist. The
+invitation stays `INVITED` until the person opens the link (`/join/:token`),
+creates an account (or connects an existing one with the same email and password)
+and lands in the business with exactly the role and permissions they were given.
+
+Until the Express API is connected, no email is sent: the invite screen shows the
+link to share and the pending invitations list keeps a copy button for it.
 
 ## Super admin (platform console)
 
@@ -85,9 +112,9 @@ src/
   contexts/       Auth, Business (workspace + switcher) and Toast providers
   hooks/          useFetch (loading / error / retry), useDebouncedValue
   layouts/        Dashboard, Admin (console) and Auth shells
-  pages/          One folder per feature: auth, products, inventory, sales,
-                  customers, expenses, invoices, staff, reports, settings,
-                  business, admin
+  pages/          One folder per feature: dashboard (one page per role),
+                  auth, products, inventory, sales, customers, expenses,
+                  invoices, payments, staff, reports, settings, business, admin
   services/       api.ts (central client), one service per domain, mock store
   types/          Shared domain types mirroring the API responses
   utils/          Formatting and the role/permission table
@@ -101,9 +128,23 @@ src/
    request as `Authorization: Bearer <token>` and raises `bizflow:unauthorized`
    on a 401, which signs the user out.
 
-Every service already documents the endpoint it expects (for example
-`GET /products`, `POST /sales`, `PATCH /invoices/:id/status`,
-`GET /admin/overview`). Field shapes are in `src/types/index.ts`.
+Every service already documents the endpoint it expects. Authentication and
+business context use:
+
+| Method | Endpoint | Used by |
+| --- | --- | --- |
+| `POST` | `/login` | `authService.login` — returns `{ token, user }` |
+| `POST` | `/register` | `authService.register` — creates the account and first business |
+| `GET` | `/auth/me` | `authService.me` — re-read on every page load; a 401 signs out |
+| `GET` | `/businesses/my-businesses` | `businessService.list` — each business with the user's role (and optional `permissions`) in it |
+| `GET` | `/businesses/:businessId` | `businessService.get` |
+| `GET` | `/invitations/:token` | `authService.getInvitation` |
+| `POST` | `/invitations/accept` | `authService.acceptInvitation` — creates or connects the account, adds the membership |
+
+The rest of the domains follow the same pattern (for example `GET /products`,
+`POST /sales`, `PATCH /invoices/:id/status`, `GET /payments`, `GET /admin/overview`).
+Field shapes are in `src/types/index.ts`; the role the UI reads is the one the API
+returns for the active business, never a value chosen in the browser.
 
 Two things are deliberately stubbed until the API exists: email delivery for
 password resets, and password changes from account settings. Both call the

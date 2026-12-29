@@ -28,8 +28,8 @@ import { useFetch } from "@/hooks/useFetch";
 import { dashboardService, type DashboardRange } from "@/services/dashboardService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBusiness } from "@/contexts/BusinessContext";
-import type { RecentTransaction } from "@/types";
-import { can, type Permission } from "@/utils/permissions";
+import type { Permission, RecentTransaction } from "@/types";
+import { usePermissions } from "@/hooks/usePermissions";
 import { formatCurrency, formatDate } from "@/utils/format";
 
 const RANGES: { key: DashboardRange; label: string }[] = [
@@ -125,10 +125,10 @@ function RecentSalesCard({ rows }: { rows: RecentTransaction[] }) {
   );
 }
 
-export default function DashboardPage() {
+export default function OwnerDashboard() {
   const { user } = useAuth();
   const { currentBusiness } = useBusiness();
-  const role = currentBusiness?.role ?? user?.role;
+  const { can } = usePermissions();
 
   const [range, setRange] = useState<DashboardRange>("month");
   const [from, setFrom] = useState(() => isoDaysAgo(30));
@@ -141,8 +141,8 @@ export default function DashboardPage() {
 
   const firstName = user?.name.split(" ")[0] ?? "there";
   const actions = useMemo(
-    () => QUICK_ACTIONS.filter((action) => can(role, action.permission)),
-    [role],
+    () => QUICK_ACTIONS.filter((action) => can(action.permission)),
+    [can],
   );
 
   const isEmptyWorkspace =
@@ -165,12 +165,12 @@ export default function DashboardPage() {
         }
         actions={
           <>
-            {can(role, "reports:view") ? (
+            {can("reports:view") ? (
               <Link to="/reports">
                 <Button variant="secondary">View reports</Button>
               </Link>
             ) : null}
-            {can(role, "sales:write") ? (
+            {can("sales:write") ? (
               <Link to="/sales/new">
                 <Button leftIcon={<Receipt className="h-4 w-4" />}>Record sale</Button>
               </Link>
@@ -208,7 +208,7 @@ export default function DashboardPage() {
                     you enter, so nothing here is invented.
                   </p>
                 </div>
-                {can(role, "products:write") ? (
+                {can("products:write") ? (
                   <Link to="/products/new">
                     <Button size="sm">Add first product</Button>
                   </Link>
@@ -319,7 +319,7 @@ export default function DashboardPage() {
                   <CardTitle>Sales performance</CardTitle>
                   <CardDescription>Revenue over {data.periodLabel.toLowerCase()}</CardDescription>
                 </div>
-                {can(role, "reports:view") ? (
+                {can("reports:view") ? (
                   <Link
                     to="/reports"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
@@ -337,7 +337,7 @@ export default function DashboardPage() {
                     description="Record a sale, or choose a different period to see earlier figures."
                     icon={<Receipt className="h-5 w-5" />}
                     action={
-                      can(role, "sales:write") ? (
+                      can("sales:write") ? (
                         <Link to="/sales/new">
                           <Button size="sm">Record a sale</Button>
                         </Link>

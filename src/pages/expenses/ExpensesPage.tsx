@@ -26,11 +26,10 @@ import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { EXPENSE_CATEGORIES, expenseService } from "@/services/expenseService";
 import type { Expense } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type CategoryTone = "brand" | "accent" | "neutral" | "success" | "warning" | "danger" | "info";
 
@@ -51,11 +50,10 @@ function categoryTone(category: string): CategoryTone {
 
 export default function ExpensesPage() {
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
   const { push } = useToast();
   const navigate = useNavigate();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "expenses:write");
+  const { can } = usePermissions();
+  const canWrite = can("expenses:write");
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");

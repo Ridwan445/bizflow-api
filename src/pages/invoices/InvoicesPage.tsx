@@ -12,12 +12,11 @@ import { DataTable, type Column } from "@/components/ui/Table";
 import { Pagination } from "@/components/ui/Pagination";
 import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { useAuth } from "@/contexts/AuthContext";
 import { useBusiness } from "@/contexts/BusinessContext";
 import { invoiceService, invoiceStatus } from "@/services/invoiceService";
 import { INVOICE_STATUS_LABELS } from "@/types";
 import type { Invoice, InvoiceStatus } from "@/types";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 import { cn, formatCurrency, formatDate, formatNumber } from "@/utils/format";
 
 type StatusFilter = "ALL" | InvoiceStatus;
@@ -46,10 +45,9 @@ function InvoiceStatusBadge({ invoice }: { invoice: Invoice }) {
 
 export default function InvoicesPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { currentBusiness } = useBusiness();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "invoices:write");
+  const { can } = usePermissions();
+  const canWrite = can("invoices:write");
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");

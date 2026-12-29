@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, MailPlus, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Copy, MailPlus, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Input";
+import { StaffStatusBadge } from "@/components/ui/Badge";
+import { PermissionEditor } from "@/components/staff/PermissionEditor";
 import { useBusiness } from "@/contexts/BusinessContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useFetch } from "@/hooks/useFetch";
 import { staffService } from "@/services/staffService";
 import { ROLE_LABELS } from "@/types";
-import type { Role } from "@/types";
+import type { Permission, Role } from "@/types";
+import { permissionsForRole } from "@/utils/permissions";
 
 type InviteRole = Exclude<Role, "OWNER">;
 
@@ -18,6 +22,12 @@ interface InviteForm {
   email: string;
   phone: string;
   role: InviteRole;
+}
+
+interface SentInvitation {
+  name: string;
+  role: Role;
+  link: string;
 }
 
 const ROLE_DESCRIPTIONS: Record<Role, string> = {
@@ -37,18 +47,35 @@ const EMPTY_FORM: InviteForm = { name: "", email: "", phone: "", role: "STAFF" }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function inviteLink(token: string) {
+  return `${window.location.origin}/join/${token}`;
+}
+
 export default function InviteStaffPage() {
-  const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
   const { push } = useToast();
 
   const [form, setForm] = useState<InviteForm>(EMPTY_FORM);
+  const [permissions, setPermissions] = useState<Permission[]>(permissionsForRole("STAFF"));
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState<SentInvitation | null>(null);
+
+  const { data: pending, reload } = useFetch(
+    () => staffService.list({ status: "INVITED", pageSize: 50 }),
+    [currentBusiness?.id],
+  );
+  const pendingInvites = pending?.items ?? [];
 
   const update = <K extends keyof InviteForm>(key: K, value: InviteForm[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
     if (key === "name" || key === "email") setErrors((current) => ({ ...current, [key]: undefined }));
+  };
+
+  /* A new role starts from its own defaults; the owner can then adjust. */
+  const changeRole = (role: InviteRole) => {
+    setForm((current) => ({ ...current, role }));
+    setPermissions(permissionsForRole(role));
   };
 
   const validate = () => {
@@ -65,21 +92,51 @@ export default function InviteStaffPage() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      await staffService.invite({
+      const defaults = permissionsForRole(form.role);
+      const customised =
+        defaults.length !== permissions.length ||
+        defaults.some((permission) => !permissions.includes(permission));
+      const member = await staffService.invite({
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         role: form.role,
+        permissions: customised ? permissions : undefined,
       });
       push({
-        title: "Invitation sent",
-        description: `${form.name.trim()} was invited as ${ROLE_LABELS[form.role]}.`,
+        title: "Invitation created",
+        description: `${member.name} was invited as ${ROLE_LABELS[member.role]}.`,
         variant: "success",
       });
-      navigate("/staff");
-    } catch {
-      push({ title: "Could not send invitation", description: "Please try again.", variant: "error" });
+      setSent({
+        name: member.name,
+        role: member.role,
+        link: member.inviteToken ? inviteLink(member.inviteToken) : "",
+      });
+      setForm(EMPTY_FORM);
+      setPermissions(permissionsForRole("STAFF"));
+      reload();
+    } catch (error) {
+      push({
+        title: "Could not send invitation",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "error",
+      });
+    } finally {
       setSubmitting(false);
+    }
+  };
+
+  const copy = async (link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      push({ title: "Invitation link copied", variant: "success" });
+    } catch {
+      push({
+        title: "Copy the link manually",
+        description: "Select the link and copy it.",
+        variant: "error",
+      });
     }
   };
 
@@ -98,12 +155,50 @@ export default function InviteStaffPage() {
         }
       />
 
+      {sent ? (
+        <Card className="border-brand-100 bg-brand-50/40">
+          <CardContent className="space-y-3">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
+                <MailPlus className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink-900">
+                  Invitation ready for {sent.name}
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-ink-600">
+                  {sent.link
+                    ? "Email delivery arrives with the connected API. For now, share this link so they can create their account and join as "
+                    : "The invitation was created. They will appear as invited until they accept it as "}
+                  {ROLE_LABELS[sent.role]}.
+                </p>
+              </div>
+            </div>
+            {sent.link ? (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input readOnly value={sent.link} aria-label="Invitation link" className="flex-1" />
+                <Button
+                  variant="secondary"
+                  leftIcon={<Copy className="h-4 w-4" />}
+                  onClick={() => void copy(sent.link)}
+                >
+                  Copy link
+                </Button>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <div>
               <CardTitle>Invitation details</CardTitle>
-              <CardDescription>We&apos;ll email an invite so they can join this business.</CardDescription>
+              <CardDescription>
+                We&apos;ll email an invite so they can join this business. They never choose their own
+                role.
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
@@ -140,17 +235,33 @@ export default function InviteStaffPage() {
                     autoComplete="tel"
                   />
                 </Field>
-                <Field label="Role" htmlFor="invite-role" hint={ROLE_HINTS[form.role]}>
+                <Field label="Business role" htmlFor="invite-role" hint={ROLE_HINTS[form.role]}>
                   <Select
                     id="invite-role"
                     value={form.role}
-                    onChange={(event) => update("role", event.target.value as InviteRole)}
+                    onChange={(event) => changeRole(event.target.value as InviteRole)}
                   >
                     <option value="ADMIN">Admin — manages team, products and sales</option>
                     <option value="ACCOUNTANT">Accountant — records expenses and views reports</option>
                     <option value="STAFF">Staff — records sales and views products</option>
                   </Select>
                 </Field>
+              </div>
+
+              <div className="border-t border-ink-100 pt-4">
+                <p className="text-[13px] font-semibold text-ink-900">Permission settings</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-ink-500">
+                  Starts from the {ROLE_LABELS[form.role]} defaults. Untick anything they should not
+                  reach — access applies to this business only.
+                </p>
+                <div className="mt-3">
+                  <PermissionEditor
+                    role={form.role}
+                    value={permissions}
+                    onChange={setPermissions}
+                    disabled={submitting}
+                  />
+                </div>
               </div>
             </form>
           </CardContent>
@@ -207,6 +318,46 @@ export default function InviteStaffPage() {
           </CardContent>
         </Card>
       </div>
+
+      {pendingInvites.length ? (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Pending invitations</CardTitle>
+              <CardDescription>
+                Waiting for these people to accept and create their account.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2.5 pt-0">
+            {pendingInvites.map((member) => (
+              <div
+                key={member.id}
+                className="flex flex-col gap-2 rounded-xl border border-ink-200/70 p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-semibold text-ink-900">{member.name}</p>
+                  <p className="truncate text-[11px] text-ink-500">{member.email}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-medium text-ink-500">{ROLE_LABELS[member.role]}</span>
+                  <StaffStatusBadge status={member.status} />
+                  {member.inviteToken ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<Copy className="h-3.5 w-3.5" />}
+                      onClick={() => void copy(inviteLink(member.inviteToken as string))}
+                    >
+                      Copy link
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

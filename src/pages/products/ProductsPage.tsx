@@ -16,21 +16,19 @@ import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { productService } from "@/services/productService";
 import type { Product, StockStatus } from "@/types";
 import { formatCurrency, formatNumber } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type StockFilter = StockStatus | "ALL";
 
 export default function ProductsPage() {
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
   const { push } = useToast();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "products:write");
+  const { can } = usePermissions();
+  const canWrite = can("products:write");
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");

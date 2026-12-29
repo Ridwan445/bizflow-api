@@ -20,13 +20,12 @@ import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
 import { DataTable, type Column } from "@/components/ui/Table";
 import { ErrorState } from "@/components/ui/EmptyState";
 import { useFetch } from "@/hooks/useFetch";
-import { useAuth } from "@/contexts/AuthContext";
 import { useBusiness } from "@/contexts/BusinessContext";
 import { useToast } from "@/contexts/ToastContext";
 import { invoiceService, invoiceStatus } from "@/services/invoiceService";
 import { INVOICE_STATUS_LABELS } from "@/types";
 import type { Invoice, InvoiceItem, InvoiceStatus } from "@/types";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 import { cn, formatCurrency, formatDate, formatDateTime, formatNumber } from "@/utils/format";
 
 type BadgeTone = "neutral" | "info" | "warning" | "success" | "danger";
@@ -85,10 +84,9 @@ export default function InvoiceDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { push } = useToast();
-  const { user } = useAuth();
   const { currentBusiness } = useBusiness();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "invoices:write");
+  const { can } = usePermissions();
+  const canWrite = can("invoices:write");
 
   const { data: invoice, loading, error, reload } = useFetch(() => invoiceService.get(id), [
     id,

@@ -9,6 +9,29 @@ export const ROLE_LABELS: Record<Role, string> = {
   STAFF: "Staff",
 };
 
+/**
+ * A frontend capability. Role defaults live in `utils/permissions.ts`, and a
+ * membership may carry its own list when the owner tailors access. The Express
+ * API stays the real authorization boundary.
+ */
+export type Permission =
+  | "sales:view"
+  | "sales:write"
+  | "products:view"
+  | "products:write"
+  | "inventory:view"
+  | "customers:view"
+  | "customers:write"
+  | "expenses:view"
+  | "expenses:write"
+  | "invoices:view"
+  | "invoices:write"
+  | "payments:view"
+  | "reports:view"
+  | "staff:view"
+  | "staff:manage"
+  | "settings:manage";
+
 export interface User {
   id: string;
   name: string;
@@ -31,7 +54,10 @@ export interface Business {
   id: string;
   name: string;
   type: string;
+  /** The signed-in user's role in this business (their membership). */
   role: Role;
+  /** Explicit permissions for this membership; omitted means the role defaults. */
+  permissions?: Permission[];
   email: string;
   phone: string;
   website?: string;
@@ -124,9 +150,13 @@ export interface StaffMember {
   email: string;
   phone: string;
   role: Role;
+  /** Permissions the owner assigned; omitted means the role defaults apply. */
+  permissions?: Permission[];
   status: StaffStatus;
   joinedAt: string;
   lastActive?: string;
+  /** Only present while an invitation is still waiting to be accepted. */
+  inviteToken?: string;
 }
 
 /* ------------------------------------------------------------------ */

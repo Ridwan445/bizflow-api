@@ -12,7 +12,10 @@ import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
-import DashboardPage from "./pages/DashboardPage";
+import DashboardPage from "./pages/dashboard/DashboardPage";
+import PaymentsPage from "./pages/payments/PaymentsPage";
+import CustomerBalancesPage from "./pages/customers/CustomerBalancesPage";
+import JoinPage from "./pages/auth/JoinPage";
 import ProductsPage from "./pages/products/ProductsPage";
 import ProductFormPage from "./pages/products/ProductFormPage";
 import ProductDetailPage from "./pages/products/ProductDetailPage";
@@ -45,7 +48,8 @@ import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { Card, CardContent } from "./components/ui/Card";
 import { Button } from "./components/ui/Button";
-import { can, type Permission } from "./utils/permissions";
+import { usePermissions } from "./hooks/usePermissions";
+import type { Permission } from "./types";
 
 /** Where a signed-in account belongs: the platform console or a business workspace. */
 function homePath(isSuperAdmin?: boolean) {
@@ -74,17 +78,16 @@ function RequireSuperAdmin({ children }: { children: ReactElement }) {
   return children;
 }
 
-/** Hides a section a business role is not allowed to use. */
+/** Hides a section the role (or the member's tailored permissions) cannot use. */
 function RequirePermission({ permission, children }: { permission: Permission; children: ReactElement }) {
-  const { user } = useAuth();
   const { currentBusiness, isLoading } = useBusiness();
-  const role = currentBusiness?.role ?? user?.role;
+  const { can } = usePermissions();
 
   if (isLoading) {
     return <div className="h-40 animate-pulse rounded-2xl border border-ink-200/70 bg-white shadow-card" />;
   }
 
-  if (!can(role, permission)) {
+  if (!can(permission)) {
     return (
       <Card>
         <CardContent className="flex flex-col items-center px-6 py-14 text-center">
@@ -143,6 +146,11 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
         </Route>
 
+        {/* Invitation links are public: the invitee creates or connects their account. */}
+        <Route path="/join/:token" element={<AuthLayout />}>
+          <Route index element={<JoinPage />} />
+        </Route>
+
         <Route
           element={
             <RequireBusinessUser>
@@ -171,6 +179,8 @@ export default function App() {
           <Route path="/invoices/new" element={<RequirePermission permission="invoices:write"><InvoiceFormPage /></RequirePermission>} />
           <Route path="/invoices/:id" element={<RequirePermission permission="invoices:view"><InvoiceDetailPage /></RequirePermission>} />
           <Route path="/invoices/:id/edit" element={<RequirePermission permission="invoices:write"><InvoiceFormPage /></RequirePermission>} />
+          <Route path="/payments" element={<RequirePermission permission="payments:view"><PaymentsPage /></RequirePermission>} />
+          <Route path="/balances" element={<RequirePermission permission="customers:view"><CustomerBalancesPage /></RequirePermission>} />
           <Route path="/staff" element={<RequirePermission permission="staff:view"><StaffPage /></RequirePermission>} />
           <Route path="/staff/invite" element={<RequirePermission permission="staff:manage"><InviteStaffPage /></RequirePermission>} />
           <Route path="/staff/:id" element={<RequirePermission permission="staff:view"><StaffDetailPage /></RequirePermission>} />

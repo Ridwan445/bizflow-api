@@ -16,22 +16,20 @@ import { ConfirmDialog } from "@/components/ui/Modal";
 import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { customerService, type CustomerFilter } from "@/services/customerService";
 import type { Customer } from "@/types";
 import { formatCurrency } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const PAGE_SIZE = 8;
 
 export default function CustomersPage() {
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
   const { push } = useToast();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "customers:write");
+  const { can } = usePermissions();
+  const canWrite = can("customers:write");
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search);

@@ -8,6 +8,7 @@ import type {
   Expense,
   Invoice,
   PaymentStatus,
+  Permission,
   PlanName,
   PlatformSettings,
   Product,
@@ -28,6 +29,8 @@ export type StoredInvoice = Invoice & { businessId: string };
 export interface Membership {
   businessId: string;
   role: Role;
+  /** Permissions the owner tailored for this person; omitted means role defaults. */
+  permissions?: Permission[];
 }
 
 /**
@@ -194,7 +197,7 @@ export function businessesForAccount(account: Account | null): Business[] {
     .map((membership): Business | null => {
       const business = mockDb.businesses.find((row) => row.id === membership.businessId);
       if (!business) return null;
-      return { ...business, role: membership.role };
+      return { ...business, role: membership.role, permissions: membership.permissions };
     })
     .filter((business): business is Business => business !== null);
 }

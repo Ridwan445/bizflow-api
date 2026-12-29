@@ -69,7 +69,8 @@ export const businessService = {
       await mockLatency(200);
       return businessesForAccount(currentAccount());
     }
-    return api.get<Business[]>("/businesses");
+    // The API returns each business with the signed-in user's role in it.
+    return api.get<Business[]>("/businesses/my-businesses");
   },
 
   async get(id: string): Promise<Business> {

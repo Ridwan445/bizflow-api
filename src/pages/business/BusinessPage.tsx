@@ -9,11 +9,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { ROLE_LABELS } from "@/types";
 import type { Business } from "@/types";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface BusinessForm {
   name: string;
@@ -81,10 +80,9 @@ function cardHeader(icon: ReactNode | undefined, title: string, description: str
 
 export default function BusinessPage() {
   const { businesses, currentBusiness, isLoading, switchBusiness, updateBusiness, createBusiness } = useBusiness();
-  const { user } = useAuth();
   const { push } = useToast();
-  const role = currentBusiness?.role ?? user?.role;
-  const canManage = can(role, "settings:manage");
+  const { can } = usePermissions();
+  const canManage = can("settings:manage");
   const [form, setForm] = useState<BusinessForm | null>(currentBusiness ? toForm(currentBusiness) : null);
   const [saving, setSaving] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);

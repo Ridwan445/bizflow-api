@@ -21,11 +21,10 @@ import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { productService } from "@/services/productService";
 import type { Product, StockStatus } from "@/types";
 import { formatCurrency, formatNumber } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type StockFilter = StockStatus | "ALL";
 type AdjustMode = "SET" | "ADD" | "REMOVE";
@@ -121,9 +120,8 @@ function StockAdjustModal({ product, onClose, onAdjusted }: StockAdjustModalProp
 
 export default function InventoryPage() {
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "products:write");
+  const { can } = usePermissions();
+  const canWrite = can("products:write");
 
   const [search, setSearch] = useState("");
   const [stock, setStock] = useState<StockFilter>("ALL");

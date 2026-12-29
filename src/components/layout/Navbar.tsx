@@ -7,8 +7,8 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Dropdown, DropdownItem, DropdownLabel, DropdownSeparator } from "@/components/ui/Dropdown";
 import { useFetch } from "@/hooks/useFetch";
 import { dashboardNotifications } from "@/services/dashboardService";
+import { usePermissions } from "@/hooks/usePermissions";
 import { ROLE_LABELS } from "@/types";
-import { can } from "@/utils/permissions";
 
 const TONE_ICONS = {
   warning: <AlertTriangle className="h-4 w-4 text-amber-500" />,
@@ -20,8 +20,8 @@ export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { currentBusiness } = useBusiness();
+  const { role, can } = usePermissions();
   const [term, setTerm] = useState("");
-  const role = currentBusiness?.role ?? user?.role;
 
   const { data } = useFetch(() => dashboardNotifications(), [currentBusiness?.id]);
   const notifications = data ?? [];
@@ -61,7 +61,7 @@ export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
             {currentBusiness?.name ?? "No business"}
           </span>
 
-          {can(role, "sales:write") ? (
+          {can("sales:write") ? (
             <button
               type="button"
               onClick={() => navigate("/sales/new")}
@@ -138,7 +138,7 @@ export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
             <DropdownItem onClick={() => navigate("/settings")} icon={<Settings className="h-4 w-4" />}>
               Account settings
             </DropdownItem>
-            {can(role, "settings:manage") ? (
+            {can("settings:manage") ? (
               <DropdownItem onClick={() => navigate("/business")} icon={<Building2 className="h-4 w-4" />}>
                 Business settings
               </DropdownItem>

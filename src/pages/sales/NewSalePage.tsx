@@ -8,14 +8,13 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Input";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { useFetch } from "@/hooks/useFetch";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { saleService } from "@/services/saleService";
 import { customerService } from "@/services/customerService";
 import { productService } from "@/services/productService";
 import type { PaymentMethod } from "@/types";
 import { cn, formatCurrency } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type ProductOption = Awaited<ReturnType<typeof productService.options>>[number];
 
@@ -33,9 +32,8 @@ export default function NewSalePage() {
   const navigate = useNavigate();
   const { push } = useToast();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
-  const role = currentBusiness?.role ?? user?.role;
-  const canAddCustomer = can(role, "customers:write");
+  const { can } = usePermissions();
+  const canAddCustomer = can("customers:write");
 
   const { data: customers } = useFetch(() => customerService.options(), [currentBusiness?.id]);
   const { data: products } = useFetch(() => productService.options(), [currentBusiness?.id]);

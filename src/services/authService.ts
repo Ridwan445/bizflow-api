@@ -1,4 +1,4 @@
-import type { AuthSession, User } from "@/types";
+import type { AuthSession, Permission, Role, User } from "@/types";
 import { api, ApiError, mockLatency, USE_MOCK_API } from "./api";
 import { createBusinessForAccount } from "./businessService";
 import {
@@ -26,9 +26,23 @@ export interface RegisterInput {
   businessType: string;
 }
 
+/** What an invited person sees before they create or connect their account. */
+export interface InvitationDetails {
+  token: string;
+  businessId: string;
+  businessName: string;
+  businessType: string;
+  name: string;
+  email: string;
+  role: Role;
+  permissions?: Permission[];
+}
+
 /** The signed-in user as the rest of the app sees them. */
 function toUser(account: Account): User {
-  const membership = account.memberships[0];
+  const membership =
+    account.memberships.find((row) => row.businessId === mockDb.activeBusinessId) ??
+    account.memberships[0];
   return {
     id: account.id,
     name: account.name,
@@ -48,13 +62,36 @@ function toSession(account: Account): AuthSession {
   };
 }
 
-function signIn(account: Account): AuthSession {
+function signIn(account: Account, businessId?: string): AuthSession {
   account.lastActiveAt = nowIso();
   setCurrentAccount(account.id);
-  const primary = account.memberships[0];
-  if (primary) setActiveBusiness(primary.businessId);
+  const target = businessId ?? account.memberships[0]?.businessId;
+  if (target) setActiveBusiness(target);
   persist();
   return toSession(account);
+}
+
+/** Looks up a pending invitation by its token. */
+function findInvitation(token: string): InvitationDetails {
+  const member = mockDb.staff.find((row) => row.inviteToken === token);
+  if (!member || member.status !== "INVITED") {
+    throw new ApiError(
+      "This invitation link is no longer valid. Ask the business owner to send a new one.",
+      404,
+    );
+  }
+  const business = mockDb.businesses.find((row) => row.id === member.businessId);
+  if (!business) throw new ApiError("This business no longer exists.", 404);
+  return {
+    token,
+    businessId: business.id,
+    businessName: business.name,
+    businessType: business.type,
+    name: member.name,
+    email: member.email,
+    role: member.role,
+    permissions: member.permissions,
+  };
 }
 
 /**
@@ -84,7 +121,7 @@ export const authService = {
       }
       return signIn(account);
     }
-    return api.post<AuthSession>("/auth/login", { email, password });
+    return api.post<AuthSession>("/login", { email, password });
   },
 
   async register({ username, email, password, businessName, businessType }: RegisterInput): Promise<AuthSession> {
@@ -122,7 +159,7 @@ export const authService = {
       });
       return toSession(account);
     }
-    return api.post<AuthSession>("/auth/register", {
+    return api.post<AuthSession>("/register", {
       username,
       email,
       password,
@@ -147,6 +184,85 @@ export const authService = {
       return { message: "Your password has been updated." };
     }
     return api.post<{ message: string }>("/auth/reset-password", { token, password });
+  },
+
+  /** An invitation waiting to be accepted, or a clear error when the link expired. */
+  async getInvitation(token: string): Promise<InvitationDetails> {
+    if (USE_MOCK_API) {
+      await mockLatency(240);
+      return findInvitation(token);
+    }
+    return api.get<InvitationDetails>(`/invitations/${token}`);
+  },
+
+  /**
+   * Accepting an invitation creates the person's account (or connects the one
+   * they already have) and adds the membership with the role and permissions the
+   * owner assigned. The invitee never picks their own role.
+   */
+  async acceptInvitation(token: string, { name, password }: { name: string; password: string }): Promise<AuthSession> {
+    if (USE_MOCK_API) {
+      await mockLatency(600);
+      const invitation = findInvitation(token);
+      const member = mockDb.staff.find((row) => row.inviteToken === token);
+      const business = mockDb.businesses.find((row) => row.id === invitation.businessId);
+      if (!member || !business) throw new ApiError("This invitation is no longer valid.", 404);
+      if (business.status === "SUSPENDED") {
+        throw new ApiError("This business is suspended. Contact BizFlow support to restore access.", 403);
+      }
+
+      let account = findAccountByEmail(invitation.email);
+      if (account) {
+        if (account.status === "SUSPENDED") {
+          throw new ApiError("This account is suspended. Contact BizFlow support to restore it.", 403);
+        }
+        if (account.password !== password) {
+          throw new ApiError(
+            "An account already exists for this email. Enter its password to connect it.",
+            401,
+          );
+        }
+        if (account.memberships.some((row) => row.businessId === business.id)) {
+          throw new ApiError("You already have access to this business. Sign in instead.", 409);
+        }
+      } else {
+        if (password.length < 8) throw new ApiError("Password must be at least 8 characters.", 400);
+        const timestamp = nowIso();
+        account = {
+          id: makeId("usr"),
+          name: name.trim() || member.name,
+          email: member.email,
+          password,
+          memberships: [],
+          status: "ACTIVE",
+          isSuperAdmin: false,
+          createdAt: timestamp,
+          lastActiveAt: timestamp,
+        };
+        mockDb.accounts.push(account);
+      }
+
+      account.memberships.push({
+        businessId: business.id,
+        role: member.role,
+        permissions: member.permissions,
+      });
+      if (name.trim()) member.name = name.trim();
+      member.status = "ACTIVE";
+      member.joinedAt = nowIso();
+      member.lastActive = nowIso();
+      delete member.inviteToken;
+      logActivity({
+        type: "STAFF",
+        title: `${member.name} joined ${business.name}`,
+        description: `Invited as ${member.role.toLowerCase()}.`,
+        actor: member.name,
+        businessId: business.id,
+      });
+      persist();
+      return signIn(account, business.id);
+    }
+    return api.post<AuthSession>("/invitations/accept", { token, name, password });
   },
 
   async me(): Promise<User> {

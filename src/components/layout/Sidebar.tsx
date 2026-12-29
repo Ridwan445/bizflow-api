@@ -1,13 +1,13 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { Building2, Check, ChevronsUpDown, LogOut, Settings, X } from "lucide-react";
 import { Logo } from "./Logo";
-import { NAV_ITEMS } from "./navItems";
+import { navItemsFor, navLabel } from "./navItems";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Avatar } from "@/components/ui/Avatar";
 import { Dropdown, DropdownItem, DropdownLabel, DropdownSeparator } from "@/components/ui/Dropdown";
 import { ROLE_LABELS } from "@/types";
-import { can } from "@/utils/permissions";
 import { cn } from "@/utils/format";
 
 interface SidebarProps {
@@ -18,10 +18,10 @@ interface SidebarProps {
 export function Sidebar({ open, onClose }: SidebarProps) {
   const { user, logout } = useAuth();
   const { businesses, currentBusiness, switchBusiness } = useBusiness();
+  const { role, permissions, can } = usePermissions();
   const navigate = useNavigate();
-  const role = currentBusiness?.role ?? user?.role;
 
-  const items = NAV_ITEMS.filter((item) => can(role, item.permission));
+  const items = navItemsFor(role, permissions);
 
   return (
     <>
@@ -93,7 +93,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             ) : (
               <div className="px-3 py-2 text-[12px] text-ink-400">No businesses yet</div>
             )}
-            {can(role, "settings:manage") ? (
+            {can("settings:manage") ? (
               <>
                 <DropdownSeparator />
                 <DropdownItem onClick={() => navigate("/business")} icon={<Settings className="h-4 w-4" />}>
@@ -128,7 +128,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               }
             >
               {item.icon}
-              {item.label}
+              {navLabel(item, role)}
             </NavLink>
           ))}
         </nav>
@@ -159,7 +159,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <DropdownItem onClick={() => navigate("/settings/profile")} icon={<Settings className="h-4 w-4" />}>
               Profile settings
             </DropdownItem>
-            {can(role, "settings:manage") ? (
+            {can("settings:manage") ? (
               <DropdownItem onClick={() => navigate("/business")} icon={<Building2 className="h-4 w-4" />}>
                 Business settings
               </DropdownItem>

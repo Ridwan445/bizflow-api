@@ -12,11 +12,10 @@ import { Pagination } from "@/components/ui/Pagination";
 import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { saleService } from "@/services/saleService";
 import type { Sale } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/format";
-import { can } from "@/utils/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type StatusFilter = "ALL" | "PAID" | "PARTIAL" | "UNPAID";
 
@@ -25,9 +24,8 @@ const PAGE_SIZE = 8;
 export default function SalesPage() {
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
-  const role = currentBusiness?.role ?? user?.role;
-  const canWrite = can(role, "sales:write");
+  const { can } = usePermissions();
+  const canWrite = can("sales:write");
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");

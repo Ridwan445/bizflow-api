@@ -16,13 +16,12 @@ import { Modal, ConfirmDialog } from "@/components/ui/Modal";
 import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useBusiness } from "@/contexts/BusinessContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { usePermissions } from "@/hooks/usePermissions";
 import { staffService } from "@/services/staffService";
 import { ROLE_LABELS } from "@/types";
 import type { Role, StaffMember, StaffStatus } from "@/types";
 import { formatDate } from "@/utils/format";
-import { can } from "@/utils/permissions";
 
 const PAGE_SIZE = 8;
 type RoleFilter = "ALL" | Role;
@@ -31,10 +30,9 @@ type StatusFilter = "ALL" | StaffStatus;
 export default function StaffPage() {
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
-  const { user } = useAuth();
   const { push } = useToast();
-  const role = currentBusiness?.role ?? user?.role;
-  const canManage = can(role, "staff:manage");
+  const { role, can } = usePermissions();
+  const canManage = can("staff:manage");
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search);
@@ -129,7 +127,7 @@ export default function StaffPage() {
           <DropdownItem icon={<Eye className="h-4 w-4" />} onClick={() => navigate(`/staff/${row.id}`)}>
             View profile
           </DropdownItem>
-          {canManage ? (
+          {canManage && (row.role !== "OWNER" || role === "OWNER") ? (
             <>
               <DropdownItem icon={<UserCog className="h-4 w-4" />} onClick={() => { setRoleTarget(row); setNextRole(row.role); }}>
                 Change role
@@ -252,7 +250,7 @@ export default function StaffPage() {
         }
       >
         <Select value={nextRole} aria-label="New role" onChange={(event) => setNextRole(event.target.value as Role)}>
-          <option value="OWNER">Owner</option>
+          {role === "OWNER" ? <option value="OWNER">Owner</option> : null}
           <option value="ADMIN">Admin</option>
           <option value="ACCOUNTANT">Accountant</option>
           <option value="STAFF">Staff</option>
