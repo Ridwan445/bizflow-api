@@ -1,6 +1,7 @@
 import type { AuthSession, User } from "@/types";
 import { api, ApiError, mockLatency, USE_MOCK_API } from "./api";
 import { MOCK_USER } from "./mockData";
+import { SUPER_ADMIN_EMAIL, SUPER_ADMIN_USER } from "./platformData";
 
 export interface LoginInput {
   email: string;
@@ -37,6 +38,13 @@ export const authService = {
       await mockLatency(600);
       if (!email.includes("@") || password.length < 6) {
         throw new ApiError("Enter a valid email and a password of at least 6 characters.", 401);
+      }
+      // The platform operator account opens the super admin console.
+      if (email.toLowerCase() === SUPER_ADMIN_EMAIL) {
+        return {
+          token: `mock.jwt.${btoa(`${email}:${Date.now()}`)}`,
+          user: { ...SUPER_ADMIN_USER },
+        };
       }
       const name = email.toLowerCase() === MOCK_USER.email.toLowerCase() ? MOCK_USER.name : nameFromEmail(email);
       return buildMockSession(name, email);

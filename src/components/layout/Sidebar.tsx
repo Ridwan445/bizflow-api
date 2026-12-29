@@ -39,7 +39,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         )}
       >
         <div className="flex items-center justify-between px-5 pb-2 pt-5">
-          <NavLink to="/" onClick={onClose} aria-label="BizFlow dashboard">
+          <NavLink to="/dashboard" onClick={onClose} aria-label="BizFlow dashboard">
             <Logo height={28} />
           </NavLink>
           <button

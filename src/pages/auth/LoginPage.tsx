@@ -40,9 +40,9 @@ export default function LoginPage() {
     if (!validate()) return;
     setLoading(true);
     try {
-      await login({ email: email.trim(), password });
+      const signedIn = await login({ email: email.trim(), password });
       const state = location.state as LocationState | null;
-      navigate(state?.from ?? "/", { replace: true });
+      navigate(signedIn.isSuperAdmin ? "/admin" : state?.from ?? "/dashboard", { replace: true });
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Unable to sign in right now.");
     } finally {
@@ -125,7 +125,18 @@ export default function LoginPage() {
         <p className="rounded-xl bg-ink-50 px-3 py-2.5 text-[11px] leading-relaxed text-ink-500">
           <span className="font-semibold text-ink-700">Prototype mode.</span> Authentication is
           mocked until the Express API is connected — any valid email with a 6+ character password
-          signs you in.
+          signs you in. For the super admin console,{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setEmail("admin@bizflow.app");
+              setPassword("bizflow2026");
+            }}
+            className="font-semibold text-brand-700 underline-offset-2 hover:underline"
+          >
+            use admin@bizflow.app
+          </button>
+          .
         </p>
       </form>
     </AuthCard>

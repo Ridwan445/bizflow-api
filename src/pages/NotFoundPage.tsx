@@ -15,7 +15,7 @@ export default function NotFoundPage() {
         The page you are looking for does not exist or has moved somewhere else.
       </p>
       <Link to="/" className="mt-6">
-        <Button>Back to dashboard</Button>
+        <Button>Back to home</Button>
       </Link>
     </div>
   );

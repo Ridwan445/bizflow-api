@@ -12,7 +12,7 @@ interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   isBootstrapping: boolean;
-  login: (input: LoginInput) => Promise<void>;
+  login: (input: LoginInput) => Promise<User>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
   updateUser: (patch: Partial<User>) => void;
@@ -64,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (input: LoginInput) => {
       const session = await authService.login(input);
       persist(session.token, session.user);
+      return session.user;
     },
     [persist],
   );

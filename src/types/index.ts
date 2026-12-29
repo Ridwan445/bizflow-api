@@ -18,6 +18,8 @@ export interface User {
   businessId: string;
   avatarUrl?: string;
   createdAt: string;
+  /** Platform operator: oversees every business in the super admin console. */
+  isSuperAdmin?: boolean;
 }
 
 export interface AuthSession {
@@ -163,4 +165,57 @@ export interface RecentTransaction {
   amount: number;
   status: PaymentStatus;
   date: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Platform (super admin)                                              */
+/* ------------------------------------------------------------------ */
+
+export type BusinessStatus = "ACTIVE" | "TRIAL" | "SUSPENDED";
+export type PlanName = "Starter" | "Growth" | "Scale";
+
+/** A tenant as the super admin sees it — every business on the platform. */
+export interface PlatformBusiness {
+  id: string;
+  name: string;
+  type: string;
+  ownerName: string;
+  ownerEmail: string;
+  email: string;
+  phone: string;
+  city: string;
+  state: string;
+  country: string;
+  currency: string;
+  status: BusinessStatus;
+  plan: PlanName;
+  memberCount: number;
+  productCount: number;
+  customerCount: number;
+  orderCount: number;
+  /** Revenue recorded in the last 30 days. */
+  revenue: number;
+  /** Expenses recorded in the last 30 days. */
+  expenses: number;
+  createdAt: string;
+  lastActiveAt: string;
+}
+
+export interface PlatformTotals {
+  businesses: number;
+  active: number;
+  trial: number;
+  suspended: number;
+  revenue: number;
+  expenses: number;
+  orders: number;
+  customers: number;
+  members: number;
+  newThisMonth: number;
+}
+
+export interface PlatformOverview {
+  totals: PlatformTotals;
+  businesses: PlatformBusiness[];
+  recentSignups: PlatformBusiness[];
 }

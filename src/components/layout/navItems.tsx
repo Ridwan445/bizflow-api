@@ -24,7 +24,7 @@ export interface NavItem {
 const ALL: Role[] = ["OWNER", "ADMIN", "ACCOUNTANT", "STAFF"];
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Dashboard", icon: <LayoutDashboard className="h-[18px] w-[18px]" />, roles: ALL, end: true },
+  { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-[18px] w-[18px]" />, roles: ALL, end: true },
   { to: "/sales", label: "Sales", icon: <ShoppingCart className="h-[18px] w-[18px]" />, roles: ALL },
   { to: "/products", label: "Products", icon: <Package className="h-[18px] w-[18px]" />, roles: ["OWNER", "ADMIN", "STAFF"] },
   { to: "/inventory", label: "Inventory", icon: <Boxes className="h-[18px] w-[18px]" />, roles: ["OWNER", "ADMIN", "STAFF"] },

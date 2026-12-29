@@ -3,7 +3,9 @@ import type { ReactElement } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./contexts/AuthContext";
 import DashboardLayout from "./layouts/DashboardLayout";
+import AdminLayout from "./layouts/AdminLayout";
 import AuthLayout from "./layouts/AuthLayout";
+import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
@@ -28,20 +30,40 @@ import StaffDetailPage from "./pages/staff/StaffDetailPage";
 import ReportsPage from "./pages/reports/ReportsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
 import BusinessPage from "./pages/business/BusinessPage";
+import AdminOverviewPage from "./pages/admin/AdminOverviewPage";
+import AdminBusinessesPage from "./pages/admin/AdminBusinessesPage";
+import AdminBusinessDetailPage from "./pages/admin/AdminBusinessDetailPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
-function RequireAuth({ children }: { children: ReactElement }) {
-  const { isAuthenticated } = useAuth();
+/** Where a signed-in account belongs: the platform console or a business workspace. */
+function homePath(isSuperAdmin?: boolean) {
+  return isSuperAdmin ? "/admin" : "/dashboard";
+}
+
+function RequireBusinessUser({ children }: { children: ReactElement }) {
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
+  // The platform operator works from the super admin console, not a business workspace.
+  if (user?.isSuperAdmin) return <Navigate to="/admin" replace />;
+  return children;
+}
+
+function RequireSuperAdmin({ children }: { children: ReactElement }) {
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  if (!user?.isSuperAdmin) return <Navigate to="/dashboard" replace />;
   return children;
 }
 
 function GuestOnly({ children }: { children: ReactElement }) {
-  const { isAuthenticated } = useAuth();
-  if (isAuthenticated) return <Navigate to="/" replace />;
+  const { isAuthenticated, user } = useAuth();
+  if (isAuthenticated) return <Navigate to={homePath(user?.isSuperAdmin)} replace />;
   return children;
 }
 
@@ -58,6 +80,8 @@ export default function App() {
     <>
       <ScrollToTop />
       <Routes>
+        <Route path="/" element={<LandingPage />} />
+
         <Route
           element={
             <GuestOnly>
@@ -72,38 +96,50 @@ export default function App() {
         </Route>
 
         <Route
-          path="/"
           element={
-            <RequireAuth>
+            <RequireBusinessUser>
               <DashboardLayout />
-            </RequireAuth>
+            </RequireBusinessUser>
           }
         >
-          <Route index element={<DashboardPage />} />
-          <Route path="sales" element={<SalesPage />} />
-          <Route path="sales/new" element={<NewSalePage />} />
-          <Route path="sales/:id" element={<SaleDetailPage />} />
-          <Route path="products" element={<ProductsPage />} />
-          <Route path="products/new" element={<ProductFormPage />} />
-          <Route path="products/:id" element={<ProductDetailPage />} />
-          <Route path="products/:id/edit" element={<ProductFormPage />} />
-          <Route path="inventory" element={<InventoryPage />} />
-          <Route path="customers" element={<CustomersPage />} />
-          <Route path="customers/new" element={<CustomerFormPage />} />
-          <Route path="customers/:id" element={<CustomerDetailPage />} />
-          <Route path="customers/:id/edit" element={<CustomerFormPage />} />
-          <Route path="expenses" element={<ExpensesPage />} />
-          <Route path="expenses/new" element={<ExpenseFormPage />} />
-          <Route path="expenses/:id" element={<ExpenseDetailPage />} />
-          <Route path="expenses/:id/edit" element={<ExpenseFormPage />} />
-          <Route path="staff" element={<StaffPage />} />
-          <Route path="staff/invite" element={<InviteStaffPage />} />
-          <Route path="staff/:id" element={<StaffDetailPage />} />
-          <Route path="reports" element={<ReportsPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="settings/:section" element={<SettingsPage />} />
-          <Route path="business" element={<BusinessPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/sales" element={<SalesPage />} />
+          <Route path="/sales/new" element={<NewSalePage />} />
+          <Route path="/sales/:id" element={<SaleDetailPage />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/products/new" element={<ProductFormPage />} />
+          <Route path="/products/:id" element={<ProductDetailPage />} />
+          <Route path="/products/:id/edit" element={<ProductFormPage />} />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/customers/new" element={<CustomerFormPage />} />
+          <Route path="/customers/:id" element={<CustomerDetailPage />} />
+          <Route path="/customers/:id/edit" element={<CustomerFormPage />} />
+          <Route path="/expenses" element={<ExpensesPage />} />
+          <Route path="/expenses/new" element={<ExpenseFormPage />} />
+          <Route path="/expenses/:id" element={<ExpenseDetailPage />} />
+          <Route path="/expenses/:id/edit" element={<ExpenseFormPage />} />
+          <Route path="/staff" element={<StaffPage />} />
+          <Route path="/staff/invite" element={<InviteStaffPage />} />
+          <Route path="/staff/:id" element={<StaffDetailPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/:section" element={<SettingsPage />} />
+          <Route path="/business" element={<BusinessPage />} />
           <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        <Route
+          path="/admin"
+          element={
+            <RequireSuperAdmin>
+              <AdminLayout />
+            </RequireSuperAdmin>
+          }
+        >
+          <Route index element={<AdminOverviewPage />} />
+          <Route path="businesses" element={<AdminBusinessesPage />} />
+          <Route path="businesses/:id" element={<AdminBusinessDetailPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

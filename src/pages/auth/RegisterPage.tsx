@@ -54,7 +54,7 @@ export default function RegisterPage() {
         email: values.email.trim(),
         password: values.password,
       });
-      navigate("/", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Unable to create the account.");
     } finally {
