@@ -12,9 +12,11 @@ import { Pagination } from "@/components/ui/Pagination";
 import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { saleService } from "@/services/saleService";
 import type { Sale } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 type StatusFilter = "ALL" | "PAID" | "PARTIAL" | "UNPAID";
 
@@ -23,6 +25,9 @@ const PAGE_SIZE = 8;
 export default function SalesPage() {
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "sales:write");
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");
@@ -85,6 +90,7 @@ export default function SalesPage() {
 
   const total = data?.total ?? 0;
   const isEmpty = !loading && !error && (data?.items.length ?? 0) === 0;
+  const filtering = Boolean(debouncedSearch) || status !== "ALL" || Boolean(from) || Boolean(to);
 
   return (
     <div className="space-y-5">
@@ -93,9 +99,11 @@ export default function SalesPage() {
         title="Sales"
         description="Every recorded sale, payment status and balance in one place."
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate("/sales/new")}>
-            New sale
-          </Button>
+          canWrite ? (
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate("/sales/new")}>
+              New sale
+            </Button>
+          ) : undefined
         }
       />
 
@@ -159,16 +167,20 @@ export default function SalesPage() {
           loading={loading}
           error={error}
           onRetry={reload}
-          emptyTitle={isEmpty ? "No sales yet" : "Nothing here yet"}
+          emptyTitle={isEmpty && !filtering ? "No sales recorded yet" : "No sales found"}
           emptyDescription={
-            debouncedSearch || status !== "ALL" || from || to
+            filtering
               ? "No sales match these filters. Try adjusting them."
-              : "Record your first sale and it will show up here."
+              : canWrite
+                ? "Record your first sale and it will show up here."
+                : "No sales have been recorded in this business yet."
           }
           emptyAction={
-            <Button size="sm" leftIcon={<Receipt className="h-4 w-4" />} onClick={() => navigate("/sales/new")}>
-              Record a sale
-            </Button>
+            canWrite && !filtering ? (
+              <Button size="sm" leftIcon={<Receipt className="h-4 w-4" />} onClick={() => navigate("/sales/new")}>
+                Record a sale
+              </Button>
+            ) : undefined
           }
           onRowClick={(sale) => navigate(`/sales/${sale.id}`)}
           footer={

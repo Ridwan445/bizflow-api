@@ -1,6 +1,8 @@
 import type { Paginated, Sale } from "@/types";
 import { USE_MOCK_API, api, mockLatency } from "./api";
 import {
+  currentAccountName,
+  logActivity,
   mockDb,
   paginate,
   refreshCustomerTotals,
@@ -100,7 +102,7 @@ export const saleService = {
         paymentMethod: input.paymentMethod,
         status: status as "PAID" | "PARTIAL" | "UNPAID",
         createdAt: new Date().toISOString(),
-        createdBy: "Adaeze Balogun",
+        createdBy: currentAccountName(),
         note: input.note ?? "",
       };
 
@@ -113,6 +115,11 @@ export const saleService = {
       });
 
       mockDb.sales.unshift(sale);
+      logActivity({
+        type: "SALE",
+        title: `Sale ${sale.reference} recorded`,
+        description: `${customer.name} · ${items.length} line${items.length === 1 ? "" : "s"}`,
+      });
       refreshCustomerTotals();
       return sale;
     }
@@ -127,6 +134,11 @@ export const saleService = {
       const paid = Math.min(Math.max(amountPaid, 0), sale.total);
       sale.amountPaid = paid;
       sale.status = paid >= sale.total ? "PAID" : paid > 0 ? "PARTIAL" : "UNPAID";
+      logActivity({
+        type: "PAYMENT",
+        title: `Payment updated on ${sale.reference}`,
+        description: sale.customerName,
+      });
       refreshCustomerTotals();
       return sale;
     }

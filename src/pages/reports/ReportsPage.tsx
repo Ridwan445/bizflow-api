@@ -218,6 +218,9 @@ export default function ReportsPage() {
 }
 
 function SalesSection({ report, from, to }: { report: SalesReport; from: string; to: string }) {
+  // The service returns a month series even when nothing was sold, so only chart real activity.
+  const hasSales = report.series.some((point) => point.revenue > 0 || point.orders > 0);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -229,10 +232,10 @@ function SalesSection({ report, from, to }: { report: SalesReport; from: string;
 
       <div className="grid items-start gap-4 xl:grid-cols-3">
         <Panel title="Revenue trend" description={`${formatDate(from)} – ${formatDate(to)}`} className="xl:col-span-2">
-          {report.series.length ? (
+          {hasSales ? (
             <SalesAreaChart data={report.series.map((point) => ({ label: point.label, revenue: point.revenue }))} />
           ) : (
-            <ChartFallback>No sales in this period. Try widening the date range.</ChartFallback>
+            <ChartFallback>No sales recorded in this period. Record a sale or widen the date range.</ChartFallback>
           )}
         </Panel>
 
@@ -336,6 +339,9 @@ function ExpensesSection({ report }: { report: ExpenseReport }) {
 }
 
 function ProfitSection({ report, columns }: { report: ProfitReport; columns: Column<ProfitRow>[] }) {
+  // The service always returns a month series, so check for actual activity before charting.
+  const hasActivity = report.series.some((point) => point.revenue > 0 || point.expenses > 0);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -347,20 +353,20 @@ function ProfitSection({ report, columns }: { report: ProfitReport; columns: Col
 
       <div className="grid items-start gap-4 xl:grid-cols-3">
         <Panel title="Revenue vs expenses" description="Month by month performance" className="xl:col-span-2">
-          {report.series.length ? (
+          {hasActivity ? (
             <ProfitLineChart data={report.series.map((point) => ({ label: point.label, revenue: point.revenue, expenses: point.expenses }))} />
           ) : (
-            <ChartFallback>No data for this period. Try widening the date range.</ChartFallback>
+            <ChartFallback>No revenue or expenses recorded in this period. Record a sale or an expense to see the trend.</ChartFallback>
           )}
         </Panel>
 
         <Panel title="Monthly breakdown" description="Profit per month">
           <DataTable
             columns={columns}
-            rows={report.series}
+            rows={hasActivity ? report.series : []}
             keyFor={(row) => row.label}
             emptyTitle="No months to show"
-            emptyDescription="No sales or expenses in this period."
+            emptyDescription="No sales or expenses recorded in this period."
           />
         </Panel>
       </div>

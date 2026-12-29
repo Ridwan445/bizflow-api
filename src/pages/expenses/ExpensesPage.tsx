@@ -26,9 +26,11 @@ import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { EXPENSE_CATEGORIES, expenseService } from "@/services/expenseService";
 import type { Expense } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 type CategoryTone = "brand" | "accent" | "neutral" | "success" | "warning" | "danger" | "info";
 
@@ -49,8 +51,11 @@ function categoryTone(category: string): CategoryTone {
 
 export default function ExpensesPage() {
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
   const { push } = useToast();
   const navigate = useNavigate();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "expenses:write");
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
@@ -86,6 +91,7 @@ export default function ExpensesPage() {
   }, [existingCategories]);
 
   const items = data?.items ?? [];
+  const filtering = Boolean(debouncedSearch) || category !== "ALL" || Boolean(from) || Boolean(to);
 
   const { totalSpent, topCategory, chartData } = useMemo(() => {
     const byCategory = new Map<string, number>();
@@ -154,19 +160,23 @@ export default function ExpensesPage() {
             >
               View
             </DropdownItem>
-            <DropdownItem
-              icon={<Pencil className="h-4 w-4" />}
-              onClick={() => navigate(`/expenses/${row.id}/edit`)}
-            >
-              Edit
-            </DropdownItem>
-            <DropdownItem
-              danger
-              icon={<Trash2 className="h-4 w-4" />}
-              onClick={() => setPendingDelete(row)}
-            >
-              Delete
-            </DropdownItem>
+            {canWrite ? (
+              <DropdownItem
+                icon={<Pencil className="h-4 w-4" />}
+                onClick={() => navigate(`/expenses/${row.id}/edit`)}
+              >
+                Edit
+              </DropdownItem>
+            ) : null}
+            {canWrite ? (
+              <DropdownItem
+                danger
+                icon={<Trash2 className="h-4 w-4" />}
+                onClick={() => setPendingDelete(row)}
+              >
+                Delete
+              </DropdownItem>
+            ) : null}
           </Dropdown>
         </span>
       ),
@@ -197,11 +207,13 @@ export default function ExpensesPage() {
       <PageHeader
         eyebrow="Finance"
         title="Expenses"
-        description="Track every naira your business spends, by category and vendor."
+        description="Track what your business spends, by category and vendor."
         actions={
-          <Link to="/expenses/new">
-            <Button leftIcon={<Plus className="h-4 w-4" />}>Record expense</Button>
-          </Link>
+          canWrite ? (
+            <Link to="/expenses/new">
+              <Button leftIcon={<Plus className="h-4 w-4" />}>Record expense</Button>
+            </Link>
+          ) : undefined
         }
       />
 
@@ -292,14 +304,22 @@ export default function ExpensesPage() {
             error={error}
             onRetry={reload}
             onRowClick={(row) => navigate(`/expenses/${row.id}`)}
-            emptyTitle="No expenses found"
-            emptyDescription="Adjust the filters above, or record your first expense."
+            emptyTitle={filtering ? "No expenses found" : "No expenses recorded yet"}
+            emptyDescription={
+              filtering
+                ? "Adjust the filters above, or record a new expense."
+                : canWrite
+                  ? "Record your first expense to start tracking what the business spends."
+                  : "No expenses have been recorded in this business yet."
+            }
             emptyAction={
-              <Link to="/expenses/new">
-                <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />}>
-                  Record expense
-                </Button>
-              </Link>
+              canWrite && !filtering ? (
+                <Link to="/expenses/new">
+                  <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />}>
+                    Record expense
+                  </Button>
+                </Link>
+              ) : undefined
             }
             footer={
               data ? (

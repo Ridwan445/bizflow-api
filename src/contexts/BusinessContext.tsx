@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Business } from "@/types";
-import { businessService } from "@/services/businessService";
+import { businessService, type NewBusinessInput } from "@/services/businessService";
+import { useAuth } from "./AuthContext";
 
 const STORAGE_KEY = "bizflow.business";
 
@@ -11,37 +12,53 @@ interface BusinessContextValue {
   isLoading: boolean;
   switchBusiness: (id: string) => Promise<Business>;
   updateBusiness: (patch: Partial<Business>) => Promise<Business>;
+  createBusiness: (input: NewBusinessInput) => Promise<Business>;
 }
 
 const BusinessContext = createContext<BusinessContextValue | undefined>(undefined);
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
+  const { user, isAuthenticated } = useAuth();
   const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [isLoading, setLoading] = useState(true);
 
+  /* Reloads whenever the signed-in account changes, so a new sign-up lands in
+     its own workspace and a sign-out leaves nothing behind. */
   useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setBusinesses([]);
+      setActiveId(null);
+      setLoading(false);
+      return;
+    }
+
     let active = true;
+    setLoading(true);
     businessService
       .list()
-      .then(async (rows) => {
+      .then((rows) => {
         if (!active) return;
         setBusinesses(rows);
         const stored = rows.find((row) => row.id === localStorage.getItem(STORAGE_KEY));
-        const initial = stored ?? rows[0];
+        const initial = stored ?? rows[0] ?? null;
+        setActiveId(initial?.id ?? null);
         if (initial) {
-          setActiveId(initial.id);
           localStorage.setItem(STORAGE_KEY, initial.id);
-          if (stored) await businessService.switchTo(initial.id);
+          void businessService.switchTo(initial.id);
         }
+      })
+      .catch(() => {
+        if (active) setBusinesses([]);
       })
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAuthenticated, user?.id]);
 
   const switchBusiness = useCallback(async (id: string) => {
     const business = await businessService.switchTo(id);
@@ -59,6 +76,14 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     [activeId],
   );
 
+  const createBusiness = useCallback(async (input: NewBusinessInput) => {
+    const business = await businessService.create(input);
+    localStorage.setItem(STORAGE_KEY, business.id);
+    setBusinesses((rows) => [...rows, business]);
+    setActiveId(business.id);
+    return business;
+  }, []);
+
   const value = useMemo<BusinessContextValue>(
     () => ({
       businesses,
@@ -66,8 +91,9 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       isLoading,
       switchBusiness,
       updateBusiness,
+      createBusiness,
     }),
-    [businesses, activeId, isLoading, switchBusiness, updateBusiness],
+    [businesses, activeId, isLoading, switchBusiness, updateBusiness, createBusiness],
   );
 
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>;

@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Navbar } from "@/components/layout/Navbar";
+import { useBusiness } from "@/contexts/BusinessContext";
+import { Button } from "@/components/ui/Button";
 
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { currentBusiness, isLoading } = useBusiness();
 
   return (
     <div className="min-h-screen bg-ink-50/70">
@@ -12,11 +15,23 @@ export default function DashboardLayout() {
       <div className="flex min-h-screen flex-col lg:pl-64">
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <Outlet />
+          {!isLoading && !currentBusiness ? (
+            <div className="rounded-2xl border border-ink-200/70 bg-white p-8 text-center shadow-card">
+              <p className="text-sm font-semibold text-ink-900">No business on this account yet</p>
+              <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-ink-500">
+                A workspace is created when you sign up. If you were invited to a team, ask the owner
+                to add you to their business.
+              </p>
+              <Link to="/settings" className="mt-4 inline-block">
+                <Button variant="secondary" size="sm">
+                  Account settings
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <Outlet />
+          )}
         </main>
-        <footer className="border-t border-ink-200/60 px-4 py-4 text-center text-[11px] text-ink-400 sm:px-6 lg:px-8">
-          BizFlow frontend prototype · sample data · Express API not connected
-        </footer>
       </div>
     </div>
   );

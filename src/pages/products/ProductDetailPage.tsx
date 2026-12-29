@@ -21,8 +21,10 @@ import { ProductThumb } from "@/components/products/ProductThumb";
 import { useFetch } from "@/hooks/useFetch";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { productService } from "@/services/productService";
 import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 type AdjustMode = "SET" | "ADD" | "REMOVE";
 
@@ -30,7 +32,10 @@ export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
   const { push } = useToast();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "products:write");
 
   const { data: product, loading, error, reload } = useFetch(
     () => (id ? productService.get(id) : Promise.reject(new Error("Missing product id"))),
@@ -41,6 +46,7 @@ export default function ProductDetailPage() {
   const [adjustMode, setAdjustMode] = useState<AdjustMode>("ADD");
   const [adjustQuantity, setAdjustQuantity] = useState("");
   const [adjustNote, setAdjustNote] = useState("");
+  const [adjustError, setAdjustError] = useState<string | null>(null);
   const [adjusting, setAdjusting] = useState(false);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -50,9 +56,10 @@ export default function ProductDetailPage() {
     if (!product || !id) return;
     const quantity = Number(adjustQuantity);
     if (adjustQuantity === "" || Number.isNaN(quantity) || quantity < 0) {
-      push({ title: "Enter a valid quantity", variant: "error" });
+      setAdjustError("Enter a quantity of zero or more.");
       return;
     }
+    setAdjustError(null);
     setAdjusting(true);
     try {
       await productService.adjustStock(id, quantity, adjustMode);
@@ -127,25 +134,30 @@ export default function ProductDetailPage() {
         title={product.name}
         description={`SKU ${product.sku}`}
         actions={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setAdjustOpen(true)}
-              leftIcon={<Boxes className="h-4 w-4" />}
-            >
-              Adjust stock
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => navigate(`/products/${product.id}/edit`)}
-              leftIcon={<Pencil className="h-4 w-4" />}
-            >
-              Edit
-            </Button>
-            <Button variant="danger" onClick={() => setDeleteOpen(true)} leftIcon={<Trash2 className="h-4 w-4" />}>
-              Delete
-            </Button>
-          </>
+          canWrite ? (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setAdjustError(null);
+                  setAdjustOpen(true);
+                }}
+                leftIcon={<Boxes className="h-4 w-4" />}
+              >
+                Adjust stock
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => navigate(`/products/${product.id}/edit`)}
+                leftIcon={<Pencil className="h-4 w-4" />}
+              >
+                Edit
+              </Button>
+              <Button variant="danger" onClick={() => setDeleteOpen(true)} leftIcon={<Trash2 className="h-4 w-4" />}>
+                Delete
+              </Button>
+            </>
+          ) : undefined
         }
       />
 
@@ -227,13 +239,17 @@ export default function ProductDetailPage() {
               <option value="SET">Set exact quantity</option>
             </Select>
           </Field>
-          <Field label="Quantity" htmlFor="adjustQuantity" required>
+          <Field label="Quantity" htmlFor="adjustQuantity" required error={adjustError ?? undefined}>
             <Input
               id="adjustQuantity"
               type="number"
               min={0}
               value={adjustQuantity}
-              onChange={(event) => setAdjustQuantity(event.target.value)}
+              error={Boolean(adjustError)}
+              onChange={(event) => {
+                setAdjustQuantity(event.target.value);
+                setAdjustError(null);
+              }}
               placeholder="0"
             />
           </Field>

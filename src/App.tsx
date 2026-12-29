@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import type { ReactElement } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { ShieldAlert } from "lucide-react";
 import { useAuth } from "./contexts/AuthContext";
+import { useBusiness } from "./contexts/BusinessContext";
 import DashboardLayout from "./layouts/DashboardLayout";
 import AdminLayout from "./layouts/AdminLayout";
 import AuthLayout from "./layouts/AuthLayout";
@@ -24,6 +26,9 @@ import SaleDetailPage from "./pages/sales/SaleDetailPage";
 import ExpensesPage from "./pages/expenses/ExpensesPage";
 import ExpenseFormPage from "./pages/expenses/ExpenseFormPage";
 import ExpenseDetailPage from "./pages/expenses/ExpenseDetailPage";
+import InvoicesPage from "./pages/invoices/InvoicesPage";
+import InvoiceFormPage from "./pages/invoices/InvoiceFormPage";
+import InvoiceDetailPage from "./pages/invoices/InvoiceDetailPage";
 import StaffPage from "./pages/staff/StaffPage";
 import InviteStaffPage from "./pages/staff/InviteStaffPage";
 import StaffDetailPage from "./pages/staff/StaffDetailPage";
@@ -33,7 +38,14 @@ import BusinessPage from "./pages/business/BusinessPage";
 import AdminOverviewPage from "./pages/admin/AdminOverviewPage";
 import AdminBusinessesPage from "./pages/admin/AdminBusinessesPage";
 import AdminBusinessDetailPage from "./pages/admin/AdminBusinessDetailPage";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminUserDetailPage from "./pages/admin/AdminUserDetailPage";
+import AdminActivityPage from "./pages/admin/AdminActivityPage";
+import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import { Card, CardContent } from "./components/ui/Card";
+import { Button } from "./components/ui/Button";
+import { can, type Permission } from "./utils/permissions";
 
 /** Where a signed-in account belongs: the platform console or a business workspace. */
 function homePath(isSuperAdmin?: boolean) {
@@ -57,7 +69,43 @@ function RequireSuperAdmin({ children }: { children: ReactElement }) {
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
+  // Nobody without the platform role ever sees the console.
   if (!user?.isSuperAdmin) return <Navigate to="/dashboard" replace />;
+  return children;
+}
+
+/** Hides a section a business role is not allowed to use. */
+function RequirePermission({ permission, children }: { permission: Permission; children: ReactElement }) {
+  const { user } = useAuth();
+  const { currentBusiness, isLoading } = useBusiness();
+  const role = currentBusiness?.role ?? user?.role;
+
+  if (isLoading) {
+    return <div className="h-40 animate-pulse rounded-2xl border border-ink-200/70 bg-white shadow-card" />;
+  }
+
+  if (!can(role, permission)) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center px-6 py-14 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+            <ShieldAlert className="h-6 w-6" />
+          </span>
+          <p className="mt-4 text-sm font-semibold text-ink-900">This section is not available to you</p>
+          <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-500">
+            Your role in {currentBusiness?.name ?? "this business"} does not include this page. Ask the
+            business owner if you need access.
+          </p>
+          <Link to="/dashboard" className="mt-4">
+            <Button variant="secondary" size="sm">
+              Back to overview
+            </Button>
+          </Link>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return children;
 }
 
@@ -103,29 +151,33 @@ export default function App() {
           }
         >
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/sales" element={<SalesPage />} />
-          <Route path="/sales/new" element={<NewSalePage />} />
-          <Route path="/sales/:id" element={<SaleDetailPage />} />
-          <Route path="/products" element={<ProductsPage />} />
-          <Route path="/products/new" element={<ProductFormPage />} />
-          <Route path="/products/:id" element={<ProductDetailPage />} />
-          <Route path="/products/:id/edit" element={<ProductFormPage />} />
-          <Route path="/inventory" element={<InventoryPage />} />
-          <Route path="/customers" element={<CustomersPage />} />
-          <Route path="/customers/new" element={<CustomerFormPage />} />
-          <Route path="/customers/:id" element={<CustomerDetailPage />} />
-          <Route path="/customers/:id/edit" element={<CustomerFormPage />} />
-          <Route path="/expenses" element={<ExpensesPage />} />
-          <Route path="/expenses/new" element={<ExpenseFormPage />} />
-          <Route path="/expenses/:id" element={<ExpenseDetailPage />} />
-          <Route path="/expenses/:id/edit" element={<ExpenseFormPage />} />
-          <Route path="/staff" element={<StaffPage />} />
-          <Route path="/staff/invite" element={<InviteStaffPage />} />
-          <Route path="/staff/:id" element={<StaffDetailPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/sales" element={<RequirePermission permission="sales:view"><SalesPage /></RequirePermission>} />
+          <Route path="/sales/new" element={<RequirePermission permission="sales:write"><NewSalePage /></RequirePermission>} />
+          <Route path="/sales/:id" element={<RequirePermission permission="sales:view"><SaleDetailPage /></RequirePermission>} />
+          <Route path="/products" element={<RequirePermission permission="products:view"><ProductsPage /></RequirePermission>} />
+          <Route path="/products/new" element={<RequirePermission permission="products:write"><ProductFormPage /></RequirePermission>} />
+          <Route path="/products/:id" element={<RequirePermission permission="products:view"><ProductDetailPage /></RequirePermission>} />
+          <Route path="/products/:id/edit" element={<RequirePermission permission="products:write"><ProductFormPage /></RequirePermission>} />
+          <Route path="/inventory" element={<RequirePermission permission="inventory:view"><InventoryPage /></RequirePermission>} />
+          <Route path="/customers" element={<RequirePermission permission="customers:view"><CustomersPage /></RequirePermission>} />
+          <Route path="/customers/new" element={<RequirePermission permission="customers:write"><CustomerFormPage /></RequirePermission>} />
+          <Route path="/customers/:id" element={<RequirePermission permission="customers:view"><CustomerDetailPage /></RequirePermission>} />
+          <Route path="/customers/:id/edit" element={<RequirePermission permission="customers:write"><CustomerFormPage /></RequirePermission>} />
+          <Route path="/expenses" element={<RequirePermission permission="expenses:view"><ExpensesPage /></RequirePermission>} />
+          <Route path="/expenses/new" element={<RequirePermission permission="expenses:write"><ExpenseFormPage /></RequirePermission>} />
+          <Route path="/expenses/:id" element={<RequirePermission permission="expenses:view"><ExpenseDetailPage /></RequirePermission>} />
+          <Route path="/expenses/:id/edit" element={<RequirePermission permission="expenses:write"><ExpenseFormPage /></RequirePermission>} />
+          <Route path="/invoices" element={<RequirePermission permission="invoices:view"><InvoicesPage /></RequirePermission>} />
+          <Route path="/invoices/new" element={<RequirePermission permission="invoices:write"><InvoiceFormPage /></RequirePermission>} />
+          <Route path="/invoices/:id" element={<RequirePermission permission="invoices:view"><InvoiceDetailPage /></RequirePermission>} />
+          <Route path="/invoices/:id/edit" element={<RequirePermission permission="invoices:write"><InvoiceFormPage /></RequirePermission>} />
+          <Route path="/staff" element={<RequirePermission permission="staff:view"><StaffPage /></RequirePermission>} />
+          <Route path="/staff/invite" element={<RequirePermission permission="staff:manage"><InviteStaffPage /></RequirePermission>} />
+          <Route path="/staff/:id" element={<RequirePermission permission="staff:view"><StaffDetailPage /></RequirePermission>} />
+          <Route path="/reports" element={<RequirePermission permission="reports:view"><ReportsPage /></RequirePermission>} />
+          <Route path="/business" element={<RequirePermission permission="settings:manage"><BusinessPage /></RequirePermission>} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/settings/:section" element={<SettingsPage />} />
-          <Route path="/business" element={<BusinessPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
@@ -140,6 +192,10 @@ export default function App() {
           <Route index element={<AdminOverviewPage />} />
           <Route path="businesses" element={<AdminBusinessesPage />} />
           <Route path="businesses/:id" element={<AdminBusinessDetailPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="users/:id" element={<AdminUserDetailPage />} />
+          <Route path="activity" element={<AdminActivityPage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

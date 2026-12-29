@@ -12,16 +12,21 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Avatar } from "@/components/ui/Avatar";
 import { useFetch } from "@/hooks/useFetch";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { saleService } from "@/services/saleService";
 import type { SaleItem } from "@/types";
 import { formatCurrency, formatDate, formatDateTime } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 export default function SaleDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { push } = useToast();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "sales:write");
 
   const { data: sale, loading, error, reload } = useFetch(() => saleService.get(id), [id, currentBusiness?.id]);
 
@@ -126,7 +131,7 @@ export default function SaleDetailPage() {
             <Button variant="secondary" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate("/sales")}>
               Back to sales
             </Button>
-            {sale ? (
+            {sale && canWrite ? (
               <Button
                 leftIcon={<CreditCard className="h-4 w-4" />}
                 onClick={() => setPaymentOpen(true)}

@@ -103,8 +103,6 @@ export interface Sale {
   note?: string;
 }
 
-export type ExpenseStatus = "PAID" | "PENDING";
-
 export interface Expense {
   id: string;
   reference: string;
@@ -131,6 +129,54 @@ export interface StaffMember {
   lastActive?: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* Invoices                                                            */
+/* ------------------------------------------------------------------ */
+
+export type InvoiceStatus = "DRAFT" | "SENT" | "PARTIAL" | "PAID" | "OVERDUE" | "CANCELLED";
+
+export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
+  DRAFT: "Draft",
+  SENT: "Sent",
+  PARTIAL: "Part paid",
+  PAID: "Paid",
+  OVERDUE: "Overdue",
+  CANCELLED: "Cancelled",
+};
+
+export interface InvoiceItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface Invoice {
+  id: string;
+  number: string;
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  customerAddress: string;
+  issueDate: string;
+  dueDate: string;
+  items: InvoiceItem[];
+  subtotal: number;
+  discount: number;
+  taxRate: number;
+  tax: number;
+  total: number;
+  amountPaid: number;
+  status: InvoiceStatus;
+  notes?: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared list + dashboard shapes                                      */
+/* ------------------------------------------------------------------ */
+
 export interface Paginated<T> {
   items: T[];
   total: number;
@@ -139,15 +185,14 @@ export interface Paginated<T> {
 }
 
 export interface DashboardStats {
+  /** Number of sales in the selected period. */
+  sales: number;
   revenue: number;
-  revenueChange: number;
-  orders: number;
-  ordersChange: number;
   expenses: number;
-  expensesChange: number;
+  profit: number;
   products: number;
   lowStock: number;
-  outstandingDebt: number;
+  outstanding: number;
   customers: number;
 }
 
@@ -168,10 +213,39 @@ export interface RecentTransaction {
 }
 
 /* ------------------------------------------------------------------ */
+/* Activity trail (business workspace and platform)                    */
+/* ------------------------------------------------------------------ */
+
+export type ActivityType =
+  | "SALE"
+  | "PAYMENT"
+  | "PRODUCT"
+  | "STOCK"
+  | "CUSTOMER"
+  | "EXPENSE"
+  | "INVOICE"
+  | "STAFF"
+  | "BUSINESS"
+  | "PLATFORM";
+
+export interface ActivityEvent {
+  id: string;
+  /** The business the event belongs to, or null for a platform-wide event. */
+  businessId: string | null;
+  businessName?: string;
+  type: ActivityType;
+  title: string;
+  description?: string;
+  actor: string;
+  at: string;
+}
+
+/* ------------------------------------------------------------------ */
 /* Platform (super admin)                                              */
 /* ------------------------------------------------------------------ */
 
 export type BusinessStatus = "ACTIVE" | "TRIAL" | "SUSPENDED";
+export type AccountStatus = "ACTIVE" | "SUSPENDED";
 export type PlanName = "Starter" | "Growth" | "Scale";
 
 /** A tenant as the super admin sees it — every business on the platform. */
@@ -201,7 +275,21 @@ export interface PlatformBusiness {
   lastActiveAt: string;
 }
 
+/** A person with a BizFlow account, as the super admin sees them. */
+export interface PlatformUser {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  status: AccountStatus;
+  isSuperAdmin: boolean;
+  businesses: { id: string; name: string; role: Role }[];
+  createdAt: string;
+  lastActiveAt: string;
+}
+
 export interface PlatformTotals {
+  users: number;
   businesses: number;
   active: number;
   trial: number;
@@ -218,4 +306,13 @@ export interface PlatformOverview {
   totals: PlatformTotals;
   businesses: PlatformBusiness[];
   recentSignups: PlatformBusiness[];
+  recentActivity: ActivityEvent[];
+}
+
+export interface PlatformSettings {
+  supportEmail: string;
+  allowNewRegistrations: boolean;
+  requireEmailVerification: boolean;
+  trialLengthDays: number;
+  maintenanceMode: boolean;
 }

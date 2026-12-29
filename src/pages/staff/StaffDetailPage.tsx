@@ -10,17 +10,22 @@ import { StaffStatusBadge } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/Modal";
 import { useFetch } from "@/hooks/useFetch";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { staffService } from "@/services/staffService";
 import { ROLE_LABELS } from "@/types";
 import type { Role, StaffStatus } from "@/types";
 import { formatDate, formatDateTime } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 export default function StaffDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
   const { push } = useToast();
+  const role = currentBusiness?.role ?? user?.role;
+  const canManage = can(role, "staff:manage");
 
   const { data: member, loading, error, reload } = useFetch(() => staffService.get(id), [currentBusiness?.id, id]);
 
@@ -179,7 +184,7 @@ export default function StaffDetailPage() {
             </CardHeader>
             <CardContent>
               <Field label="Role" htmlFor="member-role" hint="Applies to this business only.">
-                <Select id="member-role" value={roleValue} disabled={roleSaving}
+                <Select id="member-role" value={roleValue} disabled={roleSaving || !canManage}
                   onChange={(event) => setNextRole(event.target.value as Role)}>
                   <option value="OWNER">Owner</option>
                   <option value="ADMIN">Admin</option>
@@ -188,11 +193,13 @@ export default function StaffDetailPage() {
                 </Select>
               </Field>
             </CardContent>
-            <CardFooter className="justify-end">
-              <Button size="sm" loading={roleSaving} disabled={nextRole === null || nextRole === member.role} onClick={handleRoleSave}>
-                Save role
-              </Button>
-            </CardFooter>
+            {canManage ? (
+              <CardFooter className="justify-end">
+                <Button size="sm" loading={roleSaving} disabled={nextRole === null || nextRole === member.role} onClick={handleRoleSave}>
+                  Save role
+                </Button>
+              </CardFooter>
+            ) : null}
           </Card>
 
           <Card>
@@ -203,26 +210,31 @@ export default function StaffDetailPage() {
               </div>
             </CardHeader>
             <CardContent className="flex flex-wrap items-center gap-2 pt-0">
-              <Button variant="secondary" size="sm" leftIcon={<CheckCircle2 className="h-4 w-4" />}
-                loading={statusBusy && !suspendOpen} disabled={statusBusy || member.status === "ACTIVE"}
-                onClick={() => void handleStatusChange("ACTIVE")}>
-                Activate
-              </Button>
-              <Button variant="outline" size="sm" leftIcon={<Ban className="h-4 w-4" />}
-                disabled={statusBusy || member.status === "SUSPENDED"} onClick={() => setSuspendOpen(true)}
-                className="border-rose-200 text-rose-600 hover:bg-rose-50">
-                Suspend
-              </Button>
-              <Button variant="danger" size="sm" leftIcon={<Trash2 className="h-4 w-4" />}
-                disabled={statusBusy} onClick={() => setRemoveOpen(true)}>
-                Remove member
-              </Button>
+              {canManage ? (
+                <>
+                  <Button variant="secondary" size="sm" leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                    loading={statusBusy && !suspendOpen} disabled={statusBusy || member.status === "ACTIVE"}
+                    onClick={() => void handleStatusChange("ACTIVE")}>
+                    Activate
+                  </Button>
+                  <Button variant="outline" size="sm" leftIcon={<Ban className="h-4 w-4" />}
+                    disabled={statusBusy || member.status === "SUSPENDED"} onClick={() => setSuspendOpen(true)}
+                    className="border-rose-200 text-rose-600 hover:bg-rose-50">
+                    Suspend
+                  </Button>
+                  <Button variant="danger" size="sm" leftIcon={<Trash2 className="h-4 w-4" />}
+                    disabled={statusBusy} onClick={() => setRemoveOpen(true)}>
+                    Remove member
+                  </Button>
+                </>
+              ) : (
+                <p className="text-xs text-ink-500">Your role cannot change this member&apos;s access.</p>
+              )}
             </CardContent>
             <CardFooter className="block">
               <p className="flex items-start gap-2 text-[11px] leading-relaxed text-ink-400">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
-                Permissions are enforced by the backend — changing a role here updates what the Express API allows
-                this member to do on every request.
+                A role applies to this business only — the same person can hold a different role elsewhere.
               </p>
             </CardFooter>
           </Card>

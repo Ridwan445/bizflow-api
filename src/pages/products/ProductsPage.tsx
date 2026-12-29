@@ -16,16 +16,21 @@ import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { productService } from "@/services/productService";
 import type { Product, StockStatus } from "@/types";
 import { formatCurrency, formatNumber } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 type StockFilter = StockStatus | "ALL";
 
 export default function ProductsPage() {
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
   const { push } = useToast();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "products:write");
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
@@ -130,25 +135,31 @@ export default function ProductsPage() {
             >
               View details
             </DropdownItem>
-            <DropdownItem
-              icon={<Pencil className="h-4 w-4" />}
-              onClick={() => navigate(`/products/${row.id}/edit`)}
-            >
-              Edit product
-            </DropdownItem>
-            <DropdownItem
-              danger
-              icon={<Trash2 className="h-4 w-4" />}
-              onClick={() => setDeleteTarget(row)}
-            >
-              Delete product
-            </DropdownItem>
+            {canWrite ? (
+              <DropdownItem
+                icon={<Pencil className="h-4 w-4" />}
+                onClick={() => navigate(`/products/${row.id}/edit`)}
+              >
+                Edit product
+              </DropdownItem>
+            ) : null}
+            {canWrite ? (
+              <DropdownItem
+                danger
+                icon={<Trash2 className="h-4 w-4" />}
+                onClick={() => setDeleteTarget(row)}
+              >
+                Delete product
+              </DropdownItem>
+            ) : null}
           </Dropdown>
         ),
       },
     ],
-    [],
+    [canWrite, navigate],
   );
+
+  const filtering = Boolean(debouncedSearch) || category !== "ALL" || stock !== "ALL";
 
   return (
     <div className="space-y-5">
@@ -157,12 +168,14 @@ export default function ProductsPage() {
         title="Products"
         description="Manage the items you buy, sell and restock."
         actions={
-          <Button
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => navigate("/products/new")}
-          >
-            Add product
-          </Button>
+          canWrite ? (
+            <Button
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => navigate("/products/new")}
+            >
+              Add product
+            </Button>
+          ) : undefined
         }
       />
 
@@ -216,21 +229,25 @@ export default function ProductsPage() {
           loading={loading}
           error={error}
           onRetry={reload}
-          emptyTitle="No products found"
+          emptyTitle={filtering ? "No products found" : "No products yet"}
           emptyDescription={
-            debouncedSearch || category !== "ALL" || stock !== "ALL"
+            filtering
               ? "Try adjusting your search or filters."
-              : "Add your first product to start tracking sales and stock."
+              : canWrite
+                ? "Add your first product to start tracking sales and stock."
+                : "Nothing has been added to this catalogue yet."
           }
           emptyAction={
-            <Button
-              size="sm"
-              variant="secondary"
-              leftIcon={<Plus className="h-4 w-4" />}
-              onClick={() => navigate("/products/new")}
-            >
-              Add product
-            </Button>
+            canWrite && !filtering ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={() => navigate("/products/new")}
+              >
+                Add product
+              </Button>
+            ) : undefined
           }
           footer={
             <Pagination

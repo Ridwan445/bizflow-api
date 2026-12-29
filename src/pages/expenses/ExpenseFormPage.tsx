@@ -278,7 +278,7 @@ export default function ExpenseFormPage() {
                 id="expense-vendor"
                 value={form.vendor}
                 onChange={(event) => setField("vendor", event.target.value)}
-                placeholder="e.g. Landmark Properties"
+                placeholder="e.g. Supplier or vendor name"
                 error={Boolean(errors.vendor)}
               />
             </Field>

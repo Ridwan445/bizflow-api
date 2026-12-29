@@ -1,49 +1,30 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  AlertTriangle,
-  Bell,
-  Building2,
-  LogOut,
-  Menu,
-  Plus,
-  Search,
-  Settings,
-  User,
-  Wallet,
-} from "lucide-react";
+import { AlertTriangle, Bell, Building2, LogOut, Menu, Plus, Search, Settings, User, Wallet } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBusiness } from "@/contexts/BusinessContext";
 import { Avatar } from "@/components/ui/Avatar";
 import { Dropdown, DropdownItem, DropdownLabel, DropdownSeparator } from "@/components/ui/Dropdown";
+import { useFetch } from "@/hooks/useFetch";
+import { dashboardNotifications } from "@/services/dashboardService";
 import { ROLE_LABELS } from "@/types";
+import { can } from "@/utils/permissions";
 
-const NOTIFICATIONS = [
-  {
-    icon: <AlertTriangle className="h-4 w-4 text-amber-500" />,
-    title: "3 products are running low",
-    description: "Ankara Peplum Top, Aso-Ebi Two Piece and 1 more",
-    to: "/inventory",
-  },
-  {
-    icon: <Wallet className="h-4 w-4 text-rose-500" />,
-    title: "Outstanding customer balances",
-    description: "Some customers still owe on unpaid sales",
-    to: "/customers",
-  },
-  {
-    icon: <Building2 className="h-4 w-4 text-brand-500" />,
-    title: "Monthly report is ready",
-    description: "Review revenue, expenses and profit",
-    to: "/reports",
-  },
-];
+const TONE_ICONS = {
+  warning: <AlertTriangle className="h-4 w-4 text-amber-500" />,
+  danger: <Wallet className="h-4 w-4 text-rose-500" />,
+  info: <Building2 className="h-4 w-4 text-brand-500" />,
+};
 
 export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { currentBusiness } = useBusiness();
   const [term, setTerm] = useState("");
+  const role = currentBusiness?.role ?? user?.role;
+
+  const { data } = useFetch(() => dashboardNotifications(), [currentBusiness?.id]);
+  const notifications = data ?? [];
 
   return (
     <header className="sticky top-0 z-20 border-b border-ink-200/70 bg-white/85 backdrop-blur">
@@ -61,14 +42,15 @@ export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
           className="relative hidden max-w-md flex-1 sm:block"
           onSubmit={(event) => {
             event.preventDefault();
-            navigate(term.trim() ? `/products?search=${encodeURIComponent(term.trim())}` : "/products");
+            const query = term.trim();
+            navigate(query ? `/products?search=${encodeURIComponent(query)}` : "/products");
           }}
         >
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            placeholder="Search products, sales or customers…"
+            placeholder="Search products…"
             aria-label="Search products"
             className="h-9 w-full rounded-xl border border-ink-200 bg-ink-50/60 pl-9 pr-3 text-sm text-ink-800 outline-none transition placeholder:text-ink-400 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
           />
@@ -76,17 +58,19 @@ export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
 
         <div className="ml-auto flex items-center gap-1.5">
           <span className="mr-1 hidden rounded-full bg-ink-100 px-2.5 py-1 text-[11px] font-medium text-ink-500 xl:inline-flex">
-            {currentBusiness?.name}
+            {currentBusiness?.name ?? "No business"}
           </span>
 
-          <button
-            type="button"
-            onClick={() => navigate("/sales/new")}
-            className="hidden h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-brand-700 sm:inline-flex"
-          >
-            <Plus className="h-4 w-4" />
-            New sale
-          </button>
+          {can(role, "sales:write") ? (
+            <button
+              type="button"
+              onClick={() => navigate("/sales/new")}
+              className="hidden h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-brand-700 sm:inline-flex"
+            >
+              <Plus className="h-4 w-4" />
+              New sale
+            </button>
+          ) : null}
 
           <Dropdown
             panelClassName="w-80"
@@ -97,26 +81,35 @@ export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
                 className="relative rounded-lg p-2 text-ink-600 transition hover:bg-ink-100"
               >
                 <Bell className="h-5 w-5" />
-                <span className="absolute right-1.5 top-1.5 flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
-                </span>
+                {notifications.length ? (
+                  <span className="absolute right-1.5 top-1.5 flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
+                  </span>
+                ) : null}
               </button>
             }
           >
             <DropdownLabel>Notifications</DropdownLabel>
-            {NOTIFICATIONS.map((notification) => (
-              <DropdownItem
-                key={notification.title}
-                onClick={() => navigate(notification.to)}
-                icon={notification.icon}
-              >
-                <span className="block text-[13px] font-medium text-ink-800">{notification.title}</span>
-                <span className="mt-0.5 block text-[11px] font-normal text-ink-500">
-                  {notification.description}
-                </span>
-              </DropdownItem>
-            ))}
+            {notifications.length ? (
+              notifications.map((notification) => (
+                <DropdownItem
+                  key={notification.title}
+                  onClick={() => navigate(notification.to)}
+                  icon={TONE_ICONS[notification.tone]}
+                >
+                  <span className="block text-[13px] font-medium text-ink-800">{notification.title}</span>
+                  <span className="mt-0.5 block text-[11px] font-normal text-ink-500">
+                    {notification.description}
+                  </span>
+                </DropdownItem>
+              ))
+            ) : (
+              <p className="px-3 py-4 text-[12px] leading-relaxed text-ink-500">
+                You are all caught up. Alerts appear here when stock runs low, customers owe money
+                or an invoice is still a draft.
+              </p>
+            )}
           </Dropdown>
 
           <Dropdown
@@ -132,7 +125,7 @@ export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
                     {user?.name}
                   </span>
                   <span className="block text-[11px] text-ink-400">
-                    {ROLE_LABELS[currentBusiness?.role ?? user?.role ?? "OWNER"]}
+                    {role ? ROLE_LABELS[role] : "—"}
                   </span>
                 </span>
               </button>
@@ -145,9 +138,11 @@ export function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
             <DropdownItem onClick={() => navigate("/settings")} icon={<Settings className="h-4 w-4" />}>
               Account settings
             </DropdownItem>
-            <DropdownItem onClick={() => navigate("/business")} icon={<Building2 className="h-4 w-4" />}>
-              Business settings
-            </DropdownItem>
+            {can(role, "settings:manage") ? (
+              <DropdownItem onClick={() => navigate("/business")} icon={<Building2 className="h-4 w-4" />}>
+                Business settings
+              </DropdownItem>
+            ) : null}
             <DropdownSeparator />
             <DropdownItem
               danger

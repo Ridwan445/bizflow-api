@@ -2,10 +2,12 @@ import type { Customer, Paginated, Sale } from "@/types";
 import { USE_MOCK_API, api, mockLatency } from "./api";
 import {
   activeBusinessId,
+  logActivity,
   matches,
   makeId,
   mockDb,
   paginate,
+  persist,
   refreshCustomerTotals,
   scopedCustomers,
   scopedSales,
@@ -90,6 +92,8 @@ export const customerService = {
         orders: 0,
       };
       mockDb.customers.unshift(customer);
+      logActivity({ type: "CUSTOMER", title: `Customer added: ${customer.name}` });
+      persist();
       return customer as Customer;
     }
     return api.post<Customer>("/customers", input);
@@ -101,6 +105,7 @@ export const customerService = {
       const customer = mockDb.customers.find((item) => item.id === id);
       if (!customer) throw new Error("Customer not found");
       Object.assign(customer, patch);
+      persist();
       return customer as Customer;
     }
     return api.put<Customer>(`/customers/${id}`, patch);
@@ -110,6 +115,7 @@ export const customerService = {
     if (USE_MOCK_API) {
       await mockLatency(350);
       mockDb.customers = mockDb.customers.filter((item) => item.id !== id);
+      persist();
       return { success: true };
     }
     return api.delete<{ success: boolean }>(`/customers/${id}`);
@@ -131,6 +137,11 @@ export const customerService = {
         remaining -= applied;
         sale.status = sale.amountPaid >= sale.total ? "PAID" : "PARTIAL";
       }
+      logActivity({
+        type: "PAYMENT",
+        title: "Customer payment recorded",
+        description: `${amount - remaining} applied to unpaid sales`,
+      });
       refreshCustomerTotals();
       return { applied: amount - remaining };
     }

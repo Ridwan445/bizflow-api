@@ -114,7 +114,7 @@ export default function InviteStaffPage() {
                     id="invite-name"
                     value={form.name}
                     onChange={(event) => update("name", event.target.value)}
-                    placeholder="e.g. Amara Okafor"
+                    placeholder="Team member's full name"
                     error={Boolean(errors.name)}
                     autoComplete="name"
                   />
@@ -136,7 +136,7 @@ export default function InviteStaffPage() {
                     type="tel"
                     value={form.phone}
                     onChange={(event) => update("phone", event.target.value)}
-                    placeholder="+234 800 000 0000"
+                    placeholder="Phone number"
                     autoComplete="tel"
                   />
                 </Field>
@@ -202,7 +202,7 @@ export default function InviteStaffPage() {
               <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{ROLE_DESCRIPTIONS.STAFF}</p>
             </div>
             <p className="pt-1 text-[11px] leading-relaxed text-ink-400">
-              Permissions are enforced by the Express API on every request — the UI only reflects them.
+              A person can hold a different role in each business they belong to.
             </p>
           </CardContent>
         </Card>

@@ -170,7 +170,7 @@ export default function CustomerFormPage() {
                   id="name"
                   value={form.name}
                   onChange={(event) => setField("name")(event.target.value)}
-                  placeholder="Ada Obi"
+                  placeholder="Customer's full name"
                   error={Boolean(errors.name)}
                 />
               </Field>
@@ -180,7 +180,7 @@ export default function CustomerFormPage() {
                   type="email"
                   value={form.email}
                   onChange={(event) => setField("email")(event.target.value)}
-                  placeholder="ada@example.com"
+                  placeholder="name@example.com"
                   error={Boolean(errors.email)}
                 />
               </Field>
@@ -189,7 +189,7 @@ export default function CustomerFormPage() {
                   id="phone"
                   value={form.phone}
                   onChange={(event) => setField("phone")(event.target.value)}
-                  placeholder="0803 000 0000"
+                  placeholder="Phone number"
                   error={Boolean(errors.phone)}
                 />
               </Field>
@@ -198,7 +198,7 @@ export default function CustomerFormPage() {
                   id="address"
                   value={form.address}
                   onChange={(event) => setField("address")(event.target.value)}
-                  placeholder="12 Marina Road, Lagos"
+                  placeholder="Street address"
                 />
               </Field>
             </div>

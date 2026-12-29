@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Building2, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import {
+  Activity,
+  Building2,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  ShieldCheck,
+  Users,
+  X,
+} from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { Avatar } from "@/components/ui/Avatar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,6 +19,9 @@ import { cn } from "@/utils/format";
 const ADMIN_NAV = [
   { to: "/admin", label: "Overview", icon: <LayoutDashboard className="h-[18px] w-[18px]" />, end: true },
   { to: "/admin/businesses", label: "Businesses", icon: <Building2 className="h-[18px] w-[18px]" /> },
+  { to: "/admin/users", label: "Users", icon: <Users className="h-[18px] w-[18px]" /> },
+  { to: "/admin/activity", label: "Activity", icon: <Activity className="h-[18px] w-[18px]" /> },
+  { to: "/admin/settings", label: "Settings", icon: <Settings className="h-[18px] w-[18px]" /> },
 ];
 
 function ConsoleSidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -52,7 +65,7 @@ function ConsoleSidebar({ open, onClose }: { open: boolean; onClose: () => void 
           </p>
         </div>
 
-        <nav className="mt-5 flex-1 space-y-1 px-3">
+        <nav className="mt-5 flex-1 space-y-1 overflow-y-auto px-3 pb-2">
           {ADMIN_NAV.map((item) => (
             <NavLink
               key={item.to}
@@ -76,9 +89,10 @@ function ConsoleSidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
         <div className="px-3 pb-4">
           <div className="mb-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-            <p className="text-[11px] font-semibold text-white">Super admin access</p>
+            <p className="text-[11px] font-semibold text-white">Platform administrators only</p>
             <p className="mt-1 text-[11px] leading-relaxed text-ink-400">
-              You can see every business on the platform. Figures are sample data in this prototype.
+              This console runs the whole platform — every business and every account. It is not part
+              of a business workspace.
             </p>
           </div>
 
@@ -140,7 +154,7 @@ export default function AdminLayout() {
         </main>
 
         <footer className="border-t border-ink-200/60 px-4 py-4 text-center text-[11px] text-ink-400 sm:px-6 lg:px-8">
-          Super admin console · sample data · Express API not connected
+          BizFlow platform console · for platform administrators only · Express API not connected
         </footer>
       </div>
     </div>

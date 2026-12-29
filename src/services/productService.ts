@@ -1,7 +1,7 @@
 import type { Paginated, Product } from "@/types";
 import { stockStatus } from "@/utils/format";
 import { USE_MOCK_API, api, mockLatency } from "./api";
-import { makeId, matches, mockDb, paginate, scopedProducts } from "./mockDb";
+import { logActivity, makeId, matches, mockDb, paginate, persist, scopedProducts } from "./mockDb";
 
 export interface ProductListParams {
   search?: string;
@@ -75,6 +75,12 @@ export const productService = {
         updatedAt: now,
       };
       mockDb.products.unshift(product);
+      logActivity({
+        type: "PRODUCT",
+        title: `Product added: ${product.name}`,
+        description: `${product.quantity} in stock · ${product.sku}`,
+      });
+      persist();
       return product;
     }
     return api.post<Product>("/products", input);
@@ -86,6 +92,7 @@ export const productService = {
       const product = mockDb.products.find((item) => item.id === id);
       if (!product) throw new Error("Product not found");
       Object.assign(product, patch, { updatedAt: new Date().toISOString() });
+      persist();
       return product;
     }
     return api.put<Product>(`/products/${id}`, patch);
@@ -95,6 +102,7 @@ export const productService = {
     if (USE_MOCK_API) {
       await mockLatency(350);
       mockDb.products = mockDb.products.filter((item) => item.id !== id);
+      persist();
       return { success: true };
     }
     return api.delete<{ success: boolean }>(`/products/${id}`);
@@ -110,6 +118,12 @@ export const productService = {
       if (next < 0) throw new Error("Stock cannot go below zero");
       product.quantity = next;
       product.updatedAt = new Date().toISOString();
+      logActivity({
+        type: "STOCK",
+        title: `Stock updated: ${product.name}`,
+        description: `${product.quantity} in stock`,
+      });
+      persist();
       return product;
     }
     return api.patch<Product>(`/products/${id}/stock`, { quantity, mode });

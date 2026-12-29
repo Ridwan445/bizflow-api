@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   Boxes,
   PackageSearch,
+  Plus,
   SlidersHorizontal,
   Wallet} from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -20,9 +21,11 @@ import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { productService } from "@/services/productService";
 import type { Product, StockStatus } from "@/types";
 import { formatCurrency, formatNumber } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 type StockFilter = StockStatus | "ALL";
 type AdjustMode = "SET" | "ADD" | "REMOVE";
@@ -39,15 +42,23 @@ function StockAdjustModal({ product, onClose, onAdjusted }: StockAdjustModalProp
   const [mode, setMode] = useState<AdjustMode>("ADD");
   const [quantity, setQuantity] = useState("");
   const [note, setNote] = useState("");
+  const [quantityError, setQuantityError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setQuantity("");
+    setNote("");
+    setQuantityError(null);
+  }, [product]);
 
   const handleApply = async () => {
     if (!product) return;
     const parsed = Number(quantity);
     if (quantity === "" || Number.isNaN(parsed) || parsed < 0) {
-      push({ title: "Enter a valid quantity", variant: "error" });
+      setQuantityError("Enter a quantity of zero or more.");
       return;
     }
+    setQuantityError(null);
     setSaving(true);
     try {
       await productService.adjustStock(product.id, parsed, mode);
@@ -91,9 +102,13 @@ function StockAdjustModal({ product, onClose, onAdjusted }: StockAdjustModalProp
             <option value="SET">Set exact quantity</option>
           </Select>
         </Field>
-        <Field label="Quantity" htmlFor="inventory-quantity" required>
+        <Field label="Quantity" htmlFor="inventory-quantity" required error={quantityError ?? undefined}>
           <Input id="inventory-quantity" type="number" min={0} value={quantity}
-            onChange={(event) => setQuantity(event.target.value)} placeholder="0" />
+            error={Boolean(quantityError)}
+            onChange={(event) => {
+              setQuantity(event.target.value);
+              setQuantityError(null);
+            }} placeholder="0" />
         </Field>
         <Field label="Note" htmlFor="inventory-note" hint="Optional reason for this adjustment.">
           <Input id="inventory-note" value={note} onChange={(event) => setNote(event.target.value)}
@@ -106,6 +121,9 @@ function StockAdjustModal({ product, onClose, onAdjusted }: StockAdjustModalProp
 
 export default function InventoryPage() {
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "products:write");
 
   const [search, setSearch] = useState("");
   const [stock, setStock] = useState<StockFilter>("ALL");
@@ -152,14 +170,18 @@ export default function InventoryPage() {
         </span>
       ),
     },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (row) => (
-        <Button size="sm" variant="outline" onClick={() => setAdjustTarget(row)}>Adjust</Button>
-      ),
-    },
+    ...(canWrite
+      ? [
+          {
+            key: "actions",
+            header: "",
+            align: "right",
+            render: (row: Product) => (
+              <Button size="sm" variant="outline" onClick={() => setAdjustTarget(row)}>Adjust</Button>
+            ),
+          } satisfies Column<Product>,
+        ]
+      : []),
   ];
 
   const allColumns: Column<Product>[] = [
@@ -177,15 +199,21 @@ export default function InventoryPage() {
       render: (row) => <span className="font-semibold text-ink-900">{formatNumber(row.quantity)}</span>,
     },
     { key: "status", header: "Status", align: "center", render: (row) => <StockBadge quantity={row.quantity} reorderLevel={row.reorderLevel} /> },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (row) => (
-        <Button size="sm" variant="ghost" onClick={() => setAdjustTarget(row)}>Adjust</Button>
-      ),
-    },
+    ...(canWrite
+      ? [
+          {
+            key: "actions",
+            header: "",
+            align: "right",
+            render: (row: Product) => (
+              <Button size="sm" variant="ghost" onClick={() => setAdjustTarget(row)}>Adjust</Button>
+            ),
+          } satisfies Column<Product>,
+        ]
+      : []),
   ];
+
+  const filtering = Boolean(debouncedSearch) || stock !== "ALL";
 
   return (
     <div className="space-y-5">
@@ -215,8 +243,8 @@ export default function InventoryPage() {
             loading={alertsLoading}
             error={alertsError}
             onRetry={reloadAlerts}
-            emptyTitle="All stocked up"
-            emptyDescription="No products are at or below their reorder level."
+            emptyTitle="No restock alerts"
+            emptyDescription="Nothing is at or below its reorder level right now."
           />
         </CardContent>
       </Card>
@@ -254,8 +282,23 @@ export default function InventoryPage() {
             loading={loading}
             error={error}
             onRetry={reload}
-            emptyTitle="No products found"
-            emptyDescription="Try a different search or stock filter."
+            emptyTitle={filtering ? "No products found" : "No products yet"}
+            emptyDescription={
+              filtering
+                ? "Try a different search or stock filter."
+                : canWrite
+                  ? "Add your first product to start tracking stock levels and value."
+                  : "Nothing has been added to this catalogue yet."
+            }
+            emptyAction={
+              canWrite && !filtering ? (
+                <Link to="/products/new">
+                  <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />}>
+                    Add product
+                  </Button>
+                </Link>
+              ) : undefined
+            }
           />
         </CardContent>
       </Card>

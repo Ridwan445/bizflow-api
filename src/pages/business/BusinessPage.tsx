@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { ArrowLeftRight, Building2, Copy, Info, Mail, MapPin, Phone, Save, ShieldCheck } from "lucide-react";
+import { ArrowLeftRight, Building2, Copy, Mail, MapPin, Phone, Plus, Save, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
+import { Modal } from "@/components/ui/Modal";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { ROLE_LABELS } from "@/types";
 import type { Business } from "@/types";
+import { can } from "@/utils/permissions";
 
 interface BusinessForm {
   name: string;
@@ -77,15 +80,49 @@ function cardHeader(icon: ReactNode | undefined, title: string, description: str
 }
 
 export default function BusinessPage() {
-  const { businesses, currentBusiness, isLoading, switchBusiness, updateBusiness } = useBusiness();
+  const { businesses, currentBusiness, isLoading, switchBusiness, updateBusiness, createBusiness } = useBusiness();
+  const { user } = useAuth();
   const { push } = useToast();
+  const role = currentBusiness?.role ?? user?.role;
+  const canManage = can(role, "settings:manage");
   const [form, setForm] = useState<BusinessForm | null>(currentBusiness ? toForm(currentBusiness) : null);
   const [saving, setSaving] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newType, setNewType] = useState("");
+  const [newNameError, setNewNameError] = useState<string | undefined>();
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     setForm(currentBusiness ? toForm(currentBusiness) : null);
   }, [currentBusiness]);
+
+  const openCreate = () => {
+    setNewName("");
+    setNewType("");
+    setNewNameError(undefined);
+    setCreateOpen(true);
+  };
+
+  const handleCreate = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!newName.trim()) {
+      setNewNameError("Enter a name for the business.");
+      return;
+    }
+    setNewNameError(undefined);
+    setCreating(true);
+    try {
+      const created = await createBusiness({ name: newName.trim(), type: newType.trim() });
+      push({ title: `${created.name} created`, description: "You are now working in this business." });
+      setCreateOpen(false);
+    } catch (error) {
+      push({ title: "Could not create business", description: errorMessage(error, "Please try again."), variant: "error" });
+    } finally {
+      setCreating(false);
+    }
+  };
 
   const handleSwitch = async (id: string) => {
     if (currentBusiness?.id === id) return;
@@ -194,9 +231,16 @@ export default function BusinessPage() {
         title="Business"
         description="Profile, contact details and the businesses you belong to."
         actions={
-          <Badge tone="brand">
-            <ShieldCheck className="h-3 w-3" /> {ROLE_LABELS[currentBusiness.role]}
-          </Badge>
+          <>
+            <Badge tone="brand">
+              <ShieldCheck className="h-3 w-3" /> {ROLE_LABELS[currentBusiness.role]}
+            </Badge>
+            {canManage ? (
+              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
+                Add another business
+              </Button>
+            ) : null}
+          </>
         }
       />
 
@@ -296,22 +340,50 @@ export default function BusinessPage() {
               ))}
             </CardContent>
           </Card>
-
-          <Card>
-            <CardContent className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                <Info className="h-5 w-5" />
-              </span>
-              <p className="text-xs leading-relaxed text-ink-500">
-                <span className="font-semibold text-ink-800">One account, many businesses.</span> A business owner
-                can belong to several businesses and hold a different role in each — owner here, accountant
-                elsewhere. When the API is connected it will enforce per-business permissions, so your staff in one
-                business can never see the data of another.
-              </p>
-            </CardContent>
-          </Card>
         </div>
       </div>
+
+      <Modal
+        open={createOpen}
+        onClose={() => {
+          if (!creating) setCreateOpen(false);
+        }}
+        title="Add another business"
+        description="Create a separate workspace with its own products, sales and team."
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setCreateOpen(false)} disabled={creating}>
+              Cancel
+            </Button>
+            <Button size="sm" type="submit" form="create-business-form" loading={creating}>
+              Create business
+            </Button>
+          </div>
+        }
+      >
+        <form id="create-business-form" onSubmit={handleCreate} noValidate className="space-y-4">
+          <Field label="Business name" htmlFor="new-business-name" required error={newNameError}>
+            <Input
+              id="new-business-name"
+              value={newName}
+              error={Boolean(newNameError)}
+              onChange={(event) => {
+                setNewName(event.target.value);
+                setNewNameError(undefined);
+              }}
+              placeholder="Business name"
+            />
+          </Field>
+          <Field label="Business type" htmlFor="new-business-type" hint="Optional — for example retail, services or food.">
+            <Input
+              id="new-business-type"
+              value={newType}
+              onChange={(event) => setNewType(event.target.value)}
+              placeholder="Business type"
+            />
+          </Field>
+        </form>
+      </Modal>
     </div>
   );
 }

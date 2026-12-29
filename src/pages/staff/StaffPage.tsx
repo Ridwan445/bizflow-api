@@ -16,11 +16,13 @@ import { Modal, ConfirmDialog } from "@/components/ui/Modal";
 import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { staffService } from "@/services/staffService";
 import { ROLE_LABELS } from "@/types";
 import type { Role, StaffMember, StaffStatus } from "@/types";
 import { formatDate } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 const PAGE_SIZE = 8;
 type RoleFilter = "ALL" | Role;
@@ -29,7 +31,10 @@ type StatusFilter = "ALL" | StaffStatus;
 export default function StaffPage() {
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
   const { push } = useToast();
+  const role = currentBusiness?.role ?? user?.role;
+  const canManage = can(role, "staff:manage");
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search);
@@ -124,18 +129,22 @@ export default function StaffPage() {
           <DropdownItem icon={<Eye className="h-4 w-4" />} onClick={() => navigate(`/staff/${row.id}`)}>
             View profile
           </DropdownItem>
-          <DropdownItem icon={<UserCog className="h-4 w-4" />} onClick={() => { setRoleTarget(row); setNextRole(row.role); }}>
-            Change role
-          </DropdownItem>
-          <DropdownItem
-            icon={row.status === "SUSPENDED" ? <CheckCircle2 className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
-            onClick={() => void toggleStatus(row)}
-          >
-            {row.status === "SUSPENDED" ? "Activate" : "Suspend"}
-          </DropdownItem>
-          <DropdownItem icon={<Trash2 className="h-4 w-4" />} danger onClick={() => setRemoveTarget(row)}>
-            Remove
-          </DropdownItem>
+          {canManage ? (
+            <>
+              <DropdownItem icon={<UserCog className="h-4 w-4" />} onClick={() => { setRoleTarget(row); setNextRole(row.role); }}>
+                Change role
+              </DropdownItem>
+              <DropdownItem
+                icon={row.status === "SUSPENDED" ? <CheckCircle2 className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                onClick={() => void toggleStatus(row)}
+              >
+                {row.status === "SUSPENDED" ? "Activate" : "Suspend"}
+              </DropdownItem>
+              <DropdownItem icon={<Trash2 className="h-4 w-4" />} danger onClick={() => setRemoveTarget(row)}>
+                Remove
+              </DropdownItem>
+            </>
+          ) : null}
         </Dropdown>
       ),
     },
@@ -150,9 +159,11 @@ export default function StaffPage() {
         title="Staff"
         description="Manage who has access to this business and what they can do."
         actions={
-          <Link to="/staff/invite">
-            <Button leftIcon={<Plus className="h-4 w-4" />}>Invite staff</Button>
-          </Link>
+          canManage ? (
+            <Link to="/staff/invite">
+              <Button leftIcon={<Plus className="h-4 w-4" />}>Invite staff</Button>
+            </Link>
+          ) : undefined
         }
       />
 
@@ -188,13 +199,15 @@ export default function StaffPage() {
           loading={loading}
           error={error}
           onRetry={reload}
-          emptyTitle={filtering ? "No matching team members" : "No staff yet"}
+          emptyTitle={filtering ? "No matching team members" : "No team members yet"}
           emptyDescription={
             filtering
               ? "Try a different search term, role or status filter."
-              : "Invite teammates to help run day-to-day operations."
+              : canManage
+                ? "Invite your first teammate to help run day-to-day operations."
+                : "Nobody else has joined this business yet."
           }
-          emptyAction={filtering ? undefined : (
+          emptyAction={filtering || !canManage ? undefined : (
             <Link to="/staff/invite">
               <Button leftIcon={<Plus className="h-4 w-4" />}>Invite staff</Button>
             </Link>
@@ -216,8 +229,8 @@ export default function StaffPage() {
           <ShieldCheck className="h-5 w-5" />
         </span>
         <p className="text-xs leading-relaxed text-ink-500">
-          Roles shown here are the member&apos;s role within{" "}
-          <span className="font-semibold text-ink-700">{currentBusiness?.name ?? "this business"}</span> — the same person can hold different roles in other businesses. Permissions aren&apos;t just cosmetic: the Express API enforces real, server-side permission checks on every request.
+          Roles shown here apply to{" "}
+          <span className="font-semibold text-ink-700">{currentBusiness?.name ?? "this business"}</span> only — the same person can hold a different role in another business you own.
         </p>
       </Card>
 

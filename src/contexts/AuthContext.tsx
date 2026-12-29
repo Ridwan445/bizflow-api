@@ -13,7 +13,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isBootstrapping: boolean;
   login: (input: LoginInput) => Promise<User>;
-  register: (input: RegisterInput) => Promise<void>;
+  register: (input: RegisterInput) => Promise<User>;
   logout: () => void;
   updateUser: (patch: Partial<User>) => void;
 }
@@ -32,7 +32,7 @@ function readStoredUser(): User | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState<User | null>(() => readStoredUser());
-  const [isBootstrapping, setBootstrapping] = useState(false);
+  const [isBootstrapping, setBootstrapping] = useState(true);
 
   /* Every API request reads the JWT from here, so the Express backend can be
      dropped in without touching a single page. */
@@ -40,12 +40,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthTokenGetter(() => localStorage.getItem(TOKEN_KEY));
   }, []);
 
-  const logout = useCallback(() => {
+  const clearSession = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setToken(null);
     setUser(null);
   }, []);
+
+  const logout = useCallback(() => {
+    authService.logout();
+    clearSession();
+  }, [clearSession]);
+
+  /* A stored session is only trusted while the account behind it still exists
+     and is not suspended. */
+  useEffect(() => {
+    const stored = readStoredUser();
+    if (!stored || !localStorage.getItem(TOKEN_KEY)) {
+      setBootstrapping(false);
+      return;
+    }
+    if (!authService.restore(stored)) clearSession();
+    setBootstrapping(false);
+  }, [clearSession]);
 
   useEffect(() => {
     const onUnauthorized = () => logout();
@@ -73,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (input: RegisterInput) => {
       const session = await authService.register(input);
       persist(session.token, session.user);
+      return session.user;
     },
     [persist],
   );
@@ -84,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(USER_KEY, JSON.stringify(next));
       return next;
     });
+    authService.updateProfile({ name: patch.name, phone: patch.phone });
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -99,10 +118,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [user, token, isBootstrapping, login, register, logout, updateUser],
   );
-
-  useEffect(() => {
-    setBootstrapping(false);
-  }, []);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

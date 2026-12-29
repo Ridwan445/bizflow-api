@@ -53,8 +53,8 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
         <p className="mt-4 text-[11px] leading-relaxed text-ink-400">
-          Prototype note: no email is actually sent. You can open the{" "}
-          <AuthLink to="/reset-password?token=demo-token">password reset screen</AuthLink> directly.
+          The reset link opens the password reset screen. Email delivery starts working once the
+          Express API is connected.
         </p>
       </AuthCard>
     );
@@ -94,8 +94,8 @@ export default function ForgotPasswordPage() {
         </Button>
 
         <p className="text-[11px] leading-relaxed text-ink-400">
-          The real endpoint will be <code className="text-ink-600">POST /auth/forgot-password</code>{" "}
-          on the Express API. Nothing is sent in this prototype.
+          Reset emails are sent by <code className="text-ink-600">POST /auth/forgot-password</code> on
+          the Express API once it is connected.
         </p>
       </form>
     </AuthCard>

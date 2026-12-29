@@ -16,17 +16,22 @@ import { ConfirmDialog } from "@/components/ui/Modal";
 import { useFetch } from "@/hooks/useFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { customerService, type CustomerFilter } from "@/services/customerService";
 import type { Customer } from "@/types";
 import { formatCurrency } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 const PAGE_SIZE = 8;
 
 export default function CustomersPage() {
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
   const { push } = useToast();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "customers:write");
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search);
@@ -104,15 +109,19 @@ export default function CustomersPage() {
           <DropdownItem icon={<Eye className="h-4 w-4" />} onClick={() => navigate(`/customers/${row.id}`)}>
             View
           </DropdownItem>
-          <DropdownItem
-            icon={<Pencil className="h-4 w-4" />}
-            onClick={() => navigate(`/customers/${row.id}/edit`)}
-          >
-            Edit
-          </DropdownItem>
-          <DropdownItem icon={<Trash2 className="h-4 w-4" />} danger onClick={() => setDeleteTarget(row)}>
-            Delete
-          </DropdownItem>
+          {canWrite ? (
+            <DropdownItem
+              icon={<Pencil className="h-4 w-4" />}
+              onClick={() => navigate(`/customers/${row.id}/edit`)}
+            >
+              Edit
+            </DropdownItem>
+          ) : null}
+          {canWrite ? (
+            <DropdownItem icon={<Trash2 className="h-4 w-4" />} danger onClick={() => setDeleteTarget(row)}>
+              Delete
+            </DropdownItem>
+          ) : null}
         </Dropdown>
       ),
     },
@@ -142,9 +151,11 @@ export default function CustomersPage() {
         title="Customers"
         description="Track who buys from you, what they spend and what they still owe."
         actions={
-          <Link to="/customers/new">
-            <Button leftIcon={<Plus className="h-4 w-4" />}>Add customer</Button>
-          </Link>
+          canWrite ? (
+            <Link to="/customers/new">
+              <Button leftIcon={<Plus className="h-4 w-4" />}>Add customer</Button>
+            </Link>
+          ) : undefined
         }
       />
 
@@ -185,10 +196,12 @@ export default function CustomersPage() {
           emptyDescription={
             searching
               ? "Try a different name, email or phone number."
-              : "Add your first customer to start tracking balances and purchases."
+              : canWrite
+                ? "Add your first customer to start tracking balances and purchases."
+                : "No customers have been added to this business yet."
           }
           emptyAction={
-            searching ? undefined : (
+            searching || !canWrite ? undefined : (
               <Link to="/customers/new">
                 <Button leftIcon={<Users className="h-4 w-4" />}>Add customer</Button>
               </Link>

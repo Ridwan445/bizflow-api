@@ -11,8 +11,10 @@ import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { useFetch } from "@/hooks/useFetch";
 import { useToast } from "@/contexts/ToastContext";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { expenseService } from "@/services/expenseService";
 import { formatCurrency, formatDate } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 function DetailRow({
   label,
@@ -36,6 +38,9 @@ export default function ExpenseDetailPage() {
   const navigate = useNavigate();
   const { push } = useToast();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "expenses:write");
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -128,21 +133,23 @@ export default function ExpenseDetailPage() {
         title={expense.title}
         description={`${expense.vendor} · ${formatDate(expense.date)}`}
         actions={
-          <>
-            <Link to={`/expenses/${expense.id}/edit`}>
-              <Button variant="secondary" size="sm" leftIcon={<Pencil className="h-4 w-4" />}>
-                Edit
+          canWrite ? (
+            <>
+              <Link to={`/expenses/${expense.id}/edit`}>
+                <Button variant="secondary" size="sm" leftIcon={<Pencil className="h-4 w-4" />}>
+                  Edit
+                </Button>
+              </Link>
+              <Button
+                variant="danger"
+                size="sm"
+                leftIcon={<Trash2 className="h-4 w-4" />}
+                onClick={() => setConfirmOpen(true)}
+              >
+                Delete
               </Button>
-            </Link>
-            <Button
-              variant="danger"
-              size="sm"
-              leftIcon={<Trash2 className="h-4 w-4" />}
-              onClick={() => setConfirmOpen(true)}
-            >
-              Delete
-            </Button>
-          </>
+            </>
+          ) : undefined
         }
       />
 

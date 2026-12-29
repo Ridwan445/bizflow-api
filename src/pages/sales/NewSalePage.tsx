@@ -8,12 +8,14 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Input";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { useFetch } from "@/hooks/useFetch";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { saleService } from "@/services/saleService";
 import { customerService } from "@/services/customerService";
 import { productService } from "@/services/productService";
 import type { PaymentMethod } from "@/types";
 import { cn, formatCurrency } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 type ProductOption = Awaited<ReturnType<typeof productService.options>>[number];
 
@@ -31,6 +33,9 @@ export default function NewSalePage() {
   const navigate = useNavigate();
   const { push } = useToast();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
+  const role = currentBusiness?.role ?? user?.role;
+  const canAddCustomer = can(role, "customers:write");
 
   const { data: customers } = useFetch(() => customerService.options(), [currentBusiness?.id]);
   const { data: products } = useFetch(() => productService.options(), [currentBusiness?.id]);
@@ -156,6 +161,11 @@ export default function NewSalePage() {
                   }}
                 >
                   <option value="">Select a customer…</option>
+                  {(customers ?? []).length === 0 ? (
+                    <option value="" disabled>
+                      No customers yet — add one first
+                    </option>
+                  ) : null}
                   {(customers ?? []).map((customer) => (
                     <option key={customer.id} value={customer.id}>
                       {customer.name} — {customer.outstanding > 0 ? `owes ${formatCurrency(customer.outstanding)}` : "no outstanding balance"}
@@ -163,12 +173,14 @@ export default function NewSalePage() {
                   ))}
                 </Select>
               </Field>
-              <Link
-                to="/customers/new"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-brand-200 px-3.5 text-[13px] font-semibold text-brand-700 transition hover:bg-brand-50"
-              >
-                <UserPlus className="h-3.5 w-3.5" /> New customer
-              </Link>
+              {canAddCustomer ? (
+                <Link
+                  to="/customers/new"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-brand-200 px-3.5 text-[13px] font-semibold text-brand-700 transition hover:bg-brand-50"
+                >
+                  <UserPlus className="h-3.5 w-3.5" /> New customer
+                </Link>
+              ) : null}
             </CardContent>
           </Card>
 
@@ -179,7 +191,11 @@ export default function NewSalePage() {
               <SearchInput value={productSearch} onChange={setProductSearch} placeholder="Search by name or SKU…" />
               <ul className="divide-y divide-ink-100 rounded-xl border border-ink-200/70">
                 {filteredProducts.length === 0 ? (
-                  <li className="px-4 py-6 text-center text-xs text-ink-500">No products found.</li>
+                  <li className="px-4 py-6 text-center text-xs text-ink-500">
+                    {products?.length
+                      ? "No products match this search."
+                      : "No products yet. Add products to your catalogue before recording a sale."}
+                  </li>
                 ) : (
                   filteredProducts.map((product) => (
                     <li key={product.id}>
@@ -232,7 +248,7 @@ export default function NewSalePage() {
                           <Plus className="h-3.5 w-3.5" />
                         </Button>
                       </div>
-                      <span className="w-24 text-right text-sm font-semibold text-ink-900">{formatCurrency(line.price * line.quantity)}</span>
+                      <span className="hidden w-24 text-right text-sm font-semibold text-ink-900 sm:block">{formatCurrency(line.price * line.quantity)}</span>
                       <Button variant="ghost" size="icon" aria-label={`Remove ${line.name}`} onClick={() => removeLine(line.productId)} className="text-ink-400 hover:bg-rose-50 hover:text-rose-600">
                         <Trash2 className="h-4 w-4" />
                       </Button>

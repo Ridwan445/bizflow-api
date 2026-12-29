@@ -1,6 +1,16 @@
 import type { Expense, Paginated } from "@/types";
 import { USE_MOCK_API, api, mockLatency } from "./api";
-import { makeId, matches, mockDb, paginate, scopedExpenses, withinRange } from "./mockDb";
+import {
+  currentAccountName,
+  logActivity,
+  makeId,
+  matches,
+  mockDb,
+  paginate,
+  persist,
+  scopedExpenses,
+  withinRange,
+} from "./mockDb";
 
 export interface ExpenseListParams {
   search?: string;
@@ -56,9 +66,15 @@ export const expenseService = {
         id: makeId("exp"),
         businessId: mockDb.activeBusinessId,
         reference: `EXP-${1300 + mockDb.expenses.length + 1}`,
-        recordedBy: "Adaeze Balogun",
+        recordedBy: currentAccountName(),
       };
       mockDb.expenses.unshift(expense);
+      logActivity({
+        type: "EXPENSE",
+        title: `Expense recorded: ${expense.title}`,
+        description: `${expense.category}${expense.vendor ? ` · ${expense.vendor}` : ""}`,
+      });
+      persist();
       return expense;
     }
     return api.post<Expense>("/expenses", input);
@@ -70,6 +86,7 @@ export const expenseService = {
       const expense = mockDb.expenses.find((item) => item.id === id);
       if (!expense) throw new Error("Expense not found");
       Object.assign(expense, patch);
+      persist();
       return expense;
     }
     return api.put<Expense>(`/expenses/${id}`, patch);
@@ -79,6 +96,8 @@ export const expenseService = {
     if (USE_MOCK_API) {
       await mockLatency(350);
       mockDb.expenses = mockDb.expenses.filter((item) => item.id !== id);
+      logActivity({ type: "EXPENSE", title: "Expense deleted" });
+      persist();
       return { success: true };
     }
     return api.delete<{ success: boolean }>(`/expenses/${id}`);

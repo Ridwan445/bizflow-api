@@ -1,6 +1,6 @@
 import type { Role, StaffMember, StaffStatus } from "@/types";
 import { USE_MOCK_API, api, mockLatency } from "./api";
-import { makeId, matches, mockDb, paginate, scopedStaff } from "./mockDb";
+import { logActivity, makeId, matches, mockDb, paginate, persist, scopedStaff } from "./mockDb";
 
 export interface StaffListParams {
   search?: string;
@@ -45,6 +45,12 @@ export const staffService = {
         joinedAt: new Date().toISOString(),
       };
       mockDb.staff.unshift(member);
+      logActivity({
+        type: "STAFF",
+        title: `${member.name} was invited`,
+        description: `Role: ${member.role.toLowerCase()}`,
+      });
+      persist();
       return member;
     }
     return api.post<StaffMember>("/staff/invite", input);
@@ -56,6 +62,7 @@ export const staffService = {
       const member = mockDb.staff.find((item) => item.id === id);
       if (!member) throw new Error("Team member not found");
       Object.assign(member, patch);
+      persist();
       return member;
     }
     return api.patch<StaffMember>(`/staff/${id}`, patch);
@@ -65,6 +72,7 @@ export const staffService = {
     if (USE_MOCK_API) {
       await mockLatency(320);
       mockDb.staff = mockDb.staff.filter((item) => item.id !== id);
+      persist();
       return { success: true };
     }
     return api.delete<{ success: boolean }>(`/staff/${id}`);

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import {
   BarChart3,
   Boxes,
+  Building2,
+  FileText,
   LayoutDashboard,
   Package,
   Receipt,
@@ -11,29 +13,35 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import type { Role } from "@/types";
+import type { Permission } from "@/utils/permissions";
 
 export interface NavItem {
   to: string;
   label: string;
   icon: ReactNode;
-  roles: Role[];
+  permission: Permission;
   end?: boolean;
 }
 
-const ALL: Role[] = ["OWNER", "ADMIN", "ACCOUNTANT", "STAFF"];
-
+/** One place decides what each role sees; the API enforces the same rules. */
 export const NAV_ITEMS: NavItem[] = [
-  { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-[18px] w-[18px]" />, roles: ALL, end: true },
-  { to: "/sales", label: "Sales", icon: <ShoppingCart className="h-[18px] w-[18px]" />, roles: ALL },
-  { to: "/products", label: "Products", icon: <Package className="h-[18px] w-[18px]" />, roles: ["OWNER", "ADMIN", "STAFF"] },
-  { to: "/inventory", label: "Inventory", icon: <Boxes className="h-[18px] w-[18px]" />, roles: ["OWNER", "ADMIN", "STAFF"] },
-  { to: "/customers", label: "Customers", icon: <Users className="h-[18px] w-[18px]" />, roles: ["OWNER", "ADMIN", "STAFF"] },
-  { to: "/expenses", label: "Expenses", icon: <Wallet className="h-[18px] w-[18px]" />, roles: ["OWNER", "ADMIN", "ACCOUNTANT"] },
-  { to: "/staff", label: "Staff", icon: <UserCog className="h-[18px] w-[18px]" />, roles: ["OWNER", "ADMIN"] },
-  { to: "/reports", label: "Reports", icon: <BarChart3 className="h-[18px] w-[18px]" />, roles: ["OWNER", "ADMIN", "ACCOUNTANT"] },
-  { to: "/settings", label: "Settings", icon: <Settings className="h-[18px] w-[18px]" />, roles: ALL },
+  { to: "/dashboard", label: "Overview", icon: <LayoutDashboard className="h-[18px] w-[18px]" />, permission: "sales:view", end: true },
+  { to: "/sales", label: "Sales", icon: <ShoppingCart className="h-[18px] w-[18px]" />, permission: "sales:view" },
+  { to: "/products", label: "Products", icon: <Package className="h-[18px] w-[18px]" />, permission: "products:view" },
+  { to: "/inventory", label: "Inventory", icon: <Boxes className="h-[18px] w-[18px]" />, permission: "inventory:view" },
+  { to: "/customers", label: "Customers", icon: <Users className="h-[18px] w-[18px]" />, permission: "customers:view" },
+  { to: "/expenses", label: "Expenses", icon: <Wallet className="h-[18px] w-[18px]" />, permission: "expenses:view" },
+  { to: "/invoices", label: "Invoices", icon: <FileText className="h-[18px] w-[18px]" />, permission: "invoices:view" },
+  { to: "/reports", label: "Reports", icon: <BarChart3 className="h-[18px] w-[18px]" />, permission: "reports:view" },
+  { to: "/staff", label: "Staff", icon: <UserCog className="h-[18px] w-[18px]" />, permission: "staff:view" },
+  { to: "/business", label: "Business settings", icon: <Building2 className="h-[18px] w-[18px]" />, permission: "settings:manage" },
 ];
+
+export const ACCOUNT_ITEM = {
+  to: "/settings",
+  label: "Account settings",
+  icon: <Settings className="h-[18px] w-[18px]" />,
+};
 
 export const QUICK_LINKS = [
   { to: "/sales/new", label: "New sale", icon: <Receipt className="h-4 w-4" /> },

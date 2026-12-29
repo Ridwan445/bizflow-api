@@ -15,10 +15,12 @@ import { Modal, ConfirmDialog } from "@/components/ui/Modal";
 import { ErrorState } from "@/components/ui/EmptyState";
 import { useFetch } from "@/hooks/useFetch";
 import { useBusiness } from "@/contexts/BusinessContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { customerService } from "@/services/customerService";
 import type { Sale } from "@/types";
 import { formatCurrency, formatDate, formatDateTime } from "@/utils/format";
+import { can } from "@/utils/permissions";
 
 const BackLink = () => (
   <Link to="/customers" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-500 transition hover:text-brand-700">
@@ -31,7 +33,10 @@ export default function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentBusiness } = useBusiness();
+  const { user } = useAuth();
   const { push } = useToast();
+  const role = currentBusiness?.role ?? user?.role;
+  const canWrite = can(role, "customers:write");
 
   const { data, loading, error, reload } = useFetch(
     () => customerService.get(id ?? ""),
@@ -163,17 +168,19 @@ export default function CustomerDetailPage() {
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" onClick={() => setDeleteOpen(true)} leftIcon={<Trash2 className="h-4 w-4" />} className="text-rose-600 hover:bg-rose-50">
-              Delete
-            </Button>
-            <Link to={`/customers/${customer.id}/edit`}>
-              <Button variant="secondary" leftIcon={<Pencil className="h-4 w-4" />}>Edit</Button>
-            </Link>
-            <Button onClick={() => setPaymentOpen(true)} disabled={customer.outstanding <= 0} leftIcon={<Wallet className="h-4 w-4" />}>
-              Record payment
-            </Button>
-          </div>
+          {canWrite ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" onClick={() => setDeleteOpen(true)} leftIcon={<Trash2 className="h-4 w-4" />} className="text-rose-600 hover:bg-rose-50">
+                Delete
+              </Button>
+              <Link to={`/customers/${customer.id}/edit`}>
+                <Button variant="secondary" leftIcon={<Pencil className="h-4 w-4" />}>Edit</Button>
+              </Link>
+              <Button onClick={() => setPaymentOpen(true)} disabled={customer.outstanding <= 0} leftIcon={<Wallet className="h-4 w-4" />}>
+                Record payment
+              </Button>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -190,9 +197,11 @@ export default function CustomerDetailPage() {
             <CardTitle>Purchase history</CardTitle>
             <CardDescription>Sales recorded for this customer</CardDescription>
           </div>
-          <Link to="/sales/new" className="text-xs font-semibold text-brand-700 hover:underline">
-            Record a sale
-          </Link>
+          {can(role, "sales:write") ? (
+            <Link to="/sales/new" className="text-xs font-semibold text-brand-700 hover:underline">
+              Record a sale
+            </Link>
+          ) : null}
         </CardHeader>
         <CardContent className="px-0 pb-0 pt-4">
           <DataTable

@@ -16,8 +16,8 @@ export default function LoginPage() {
   const location = useLocation();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState("adaeze@adireandco.com");
-  const [password, setPassword] = useState("bizflow2026");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export default function LoginPage() {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
       next.email = "Enter a valid email address.";
     if (!password) next.password = "Password is required.";
-    else if (password.length < 6) next.password = "Password must be at least 6 characters.";
+    else if (password.length < 8) next.password = "Password must be at least 8 characters.";
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -121,23 +121,6 @@ export default function LoginPage() {
         <Button type="submit" fullWidth loading={loading}>
           {loading ? "Signing in…" : "Sign in"}
         </Button>
-
-        <p className="rounded-xl bg-ink-50 px-3 py-2.5 text-[11px] leading-relaxed text-ink-500">
-          <span className="font-semibold text-ink-700">Prototype mode.</span> Authentication is
-          mocked until the Express API is connected — any valid email with a 6+ character password
-          signs you in. For the super admin console,{" "}
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("admin@bizflow.app");
-              setPassword("bizflow2026");
-            }}
-            className="font-semibold text-brand-700 underline-offset-2 hover:underline"
-          >
-            use admin@bizflow.app
-          </button>
-          .
-        </p>
       </form>
     </AuthCard>
   );

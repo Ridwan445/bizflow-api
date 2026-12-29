@@ -68,9 +68,9 @@ function AccountSection() {
   const onSave = (event: FormEvent) => {
     event.preventDefault();
     push({
-      title: "Account preferences saved locally",
-      description: "Language and timezone are stored in this prototype until the API is connected.",
-      variant: "info",
+      title: "Account preferences saved",
+      description: "Your language and timezone are saved on this device until the API is connected.",
+      variant: "success",
     });
   };
 
@@ -78,9 +78,9 @@ function AccountSection() {
     <div className="space-y-4">
       <form onSubmit={onSave}>
         <Card>
-          {cardTitle(<Globe className="h-4 w-4 text-brand-600" />, "Account preferences", "Locale settings for this prototype session.")}
+          {cardTitle(<Globe className="h-4 w-4 text-brand-600" />, "Account preferences", "Your language and timezone.")}
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Field label="Email address" htmlFor="settings-email" hint="Your email is managed by the API.">
+            <Field label="Email address" htmlFor="settings-email" hint="This is the address you sign in with.">
               <Input id="settings-email" value={user.email} readOnly className="cursor-default bg-ink-50 text-ink-500" />
             </Field>
             <Field label="Language" htmlFor="settings-language">
@@ -112,9 +112,9 @@ function AccountSection() {
         )}
         <CardContent className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-md text-sm leading-relaxed text-ink-600">
-            Deleting your account removes every business, sale and record tied to your login. Once the
-            API is connected this button will call the delete-account endpoint and the action{" "}
-            <span className="font-semibold text-ink-900">cannot be undone</span>.
+            Deleting your account removes every business, sale and record tied to your login, and the
+            action <span className="font-semibold text-ink-900">cannot be undone</span>. Ask the business
+            owner to transfer anything you still need first.
           </p>
           <Button variant="danger" disabled leftIcon={<Trash2 className="h-4 w-4" />}>
             Delete account
@@ -130,18 +130,25 @@ function ProfileSection() {
   const { push } = useToast();
   const [name, setName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
+  const [nameError, setNameError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     setName(user.name);
     setPhone(user.phone ?? "");
+    setNameError(undefined);
   }, [user]);
 
   if (!user) return <ErrorState message="Sign in again to update your profile." />;
 
   const onSave = (event: FormEvent) => {
     event.preventDefault();
+    if (!name.trim()) {
+      setNameError("Enter your full name.");
+      return;
+    }
+    setNameError(undefined);
     setSaving(true);
     updateUser({ name: name.trim(), phone: phone.trim() });
     push({ title: "Profile updated", description: "Your name and phone number were saved." });
@@ -161,11 +168,21 @@ function ProfileSection() {
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Full name" htmlFor="profile-name" required>
-              <Input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Adaeze Balogun" required />
+            <Field label="Full name" htmlFor="profile-name" required error={nameError}>
+              <Input
+                id="profile-name"
+                value={name}
+                error={Boolean(nameError)}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setNameError(undefined);
+                }}
+                placeholder="Your full name"
+                required
+              />
             </Field>
             <Field label="Phone number" htmlFor="profile-phone">
-              <Input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+234 802 000 0000" inputMode="tel" />
+              <Input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone number" inputMode="tel" />
             </Field>
           </div>
         </CardContent>
@@ -247,8 +264,8 @@ function PasswordSection() {
             </Field>
           </div>
           <p className="rounded-xl border border-brand-100 bg-brand-50 p-3 text-xs leading-relaxed text-brand-700">
-            The prototype does not change your password. Once the API is connected this form will post to{" "}
-            <span className="font-semibold">POST /auth/change-password</span>.
+            Password changes will call <span className="font-semibold">POST /auth/change-password</span> once the
+            API is connected. Until then your current password keeps working.
           </p>
         </CardContent>
         <CardFooter className="justify-end">
@@ -270,7 +287,10 @@ function NotificationsSection() {
 
   const onSave = (event: FormEvent) => {
     event.preventDefault();
-    push({ title: "Notification preferences saved" });
+    push({
+      title: "Notification preferences saved",
+      description: "Your choices are kept on this device until the API is connected.",
+    });
   };
 
   return (

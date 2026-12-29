@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { Building2, Check, ChevronsUpDown, LogOut, Settings, ShieldCheck, X } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, LogOut, Settings, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { NAV_ITEMS } from "./navItems";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,6 +7,7 @@ import { useBusiness } from "@/contexts/BusinessContext";
 import { Avatar } from "@/components/ui/Avatar";
 import { Dropdown, DropdownItem, DropdownLabel, DropdownSeparator } from "@/components/ui/Dropdown";
 import { ROLE_LABELS } from "@/types";
+import { can } from "@/utils/permissions";
 import { cn } from "@/utils/format";
 
 interface SidebarProps {
@@ -18,9 +19,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const { user, logout } = useAuth();
   const { businesses, currentBusiness, switchBusiness } = useBusiness();
   const navigate = useNavigate();
-  const role = currentBusiness?.role ?? user?.role ?? "OWNER";
+  const role = currentBusiness?.role ?? user?.role;
 
-  const items = NAV_ITEMS.filter((item) => item.roles.includes(role));
+  const items = NAV_ITEMS.filter((item) => can(role, item.permission));
 
   return (
     <>
@@ -39,7 +40,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         )}
       >
         <div className="flex items-center justify-between px-5 pb-2 pt-5">
-          <NavLink to="/dashboard" onClick={onClose} aria-label="BizFlow dashboard">
+          <NavLink to="/dashboard" onClick={onClose} aria-label="BizFlow overview">
             <Logo height={28} />
           </NavLink>
           <button
@@ -66,10 +67,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold text-white">
-                    {currentBusiness?.name ?? "Loading…"}
+                    {currentBusiness?.name ?? "No business yet"}
                   </span>
                   <span className="block truncate text-[11px] text-ink-400">
-                    {currentBusiness ? ROLE_LABELS[currentBusiness.role] : "—"}
+                    {currentBusiness && role ? ROLE_LABELS[role] : "—"}
                   </span>
                 </span>
                 <ChevronsUpDown className="h-4 w-4 shrink-0 text-ink-400" />
@@ -77,24 +78,29 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             }
           >
             <DropdownLabel>Switch business</DropdownLabel>
-            {businesses.map((business) => (
-              <DropdownItem
-                key={business.id}
-                active={business.id === currentBusiness?.id}
-                onClick={() => switchBusiness(business.id)}
-                icon={<Building2 className="h-4 w-4" />}
-              >
-                <span className="block truncate">{business.name}</span>
-                <span className="block text-[11px] font-normal text-ink-400">{business.type}</span>
-              </DropdownItem>
-            ))}
-            <DropdownSeparator />
-            <DropdownItem
-              onClick={() => navigate("/business")}
-              icon={<Settings className="h-4 w-4" />}
-            >
-              Manage businesses
-            </DropdownItem>
+            {businesses.length ? (
+              businesses.map((business) => (
+                <DropdownItem
+                  key={business.id}
+                  active={business.id === currentBusiness?.id}
+                  onClick={() => switchBusiness(business.id)}
+                  icon={<Building2 className="h-4 w-4" />}
+                >
+                  <span className="block truncate">{business.name}</span>
+                  <span className="block text-[11px] font-normal text-ink-400">{business.type}</span>
+                </DropdownItem>
+              ))
+            ) : (
+              <div className="px-3 py-2 text-[12px] text-ink-400">No businesses yet</div>
+            )}
+            {can(role, "settings:manage") ? (
+              <>
+                <DropdownSeparator />
+                <DropdownItem onClick={() => navigate("/business")} icon={<Settings className="h-4 w-4" />}>
+                  Manage businesses
+                </DropdownItem>
+              </>
+            ) : null}
           </Dropdown>
 
           {businesses.length > 1 ? (
@@ -105,7 +111,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           ) : null}
         </div>
 
-        <nav className="mt-4 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+        <nav className="mt-4 flex-1 space-y-1 overflow-y-auto px-3 pb-4" aria-label="Business sections">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -128,16 +134,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         <div className="mt-auto px-3 pb-4">
-          <div className="mb-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-accent-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Prototype build
-            </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-400">
-              Every figure is sample data. The Express API is not connected yet.
-            </p>
-          </div>
-
           <Dropdown
             className="w-full"
             panelClassName="w-[15.5rem]"
@@ -152,7 +148,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                     {user?.name ?? "Signed in"}
                   </span>
                   <span className="block truncate text-[11px] text-ink-400">
-                    {ROLE_LABELS[role]}
+                    {role ? ROLE_LABELS[role] : "—"}
                   </span>
                 </span>
                 <ChevronsUpDown className="h-4 w-4 shrink-0 text-ink-400" />
@@ -163,9 +159,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <DropdownItem onClick={() => navigate("/settings/profile")} icon={<Settings className="h-4 w-4" />}>
               Profile settings
             </DropdownItem>
-            <DropdownItem onClick={() => navigate("/business")} icon={<Building2 className="h-4 w-4" />}>
-              Business settings
-            </DropdownItem>
+            {can(role, "settings:manage") ? (
+              <DropdownItem onClick={() => navigate("/business")} icon={<Building2 className="h-4 w-4" />}>
+                Business settings
+              </DropdownItem>
+            ) : null}
             <DropdownSeparator />
             <DropdownItem
               danger

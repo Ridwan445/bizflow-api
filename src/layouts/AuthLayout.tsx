@@ -45,7 +45,7 @@ export default function AuthLayout() {
         </div>
 
         <p className="relative text-xs text-brand-200/80">
-          © {new Date().getFullYear()} BizFlow. Prototype build with sample data.
+          © {new Date().getFullYear()} BizFlow. All rights reserved.
         </p>
       </div>
 
@@ -60,7 +60,7 @@ export default function AuthLayout() {
           </div>
         </div>
         <p className="text-center text-[11px] text-ink-400">
-          © {new Date().getFullYear()} BizFlow · Frontend prototype with sample data
+          © {new Date().getFullYear()} BizFlow
         </p>
       </div>
     </div>
