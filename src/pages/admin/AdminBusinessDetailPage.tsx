@@ -58,13 +58,13 @@ const SALES_COLUMNS = [
 function DetailSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="h-16 animate-pulse rounded-2xl bg-white shadow-card" />
+      <div className="h-16 animate-pulse rounded-lg border border-line bg-white" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="h-28 animate-pulse rounded-2xl bg-white shadow-card" />
+          <div key={index} className="h-28 animate-pulse rounded-lg border border-line bg-white" />
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-2xl bg-white shadow-card" />
+      <div className="h-64 animate-pulse rounded-lg border border-line bg-white" />
     </div>
   );
 }
@@ -137,7 +137,7 @@ export default function AdminBusinessDetailPage() {
       ) : (
         <>
           <div className="flex items-start gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-brand-700 text-white">
               <Building2 className="h-5 w-5" />
             </span>
             <div className="min-w-0">

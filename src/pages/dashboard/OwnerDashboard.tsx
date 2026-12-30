@@ -3,24 +3,24 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   CalendarDays,
-  CheckCircle2,
   CreditCard,
   FileText,
   Package,
+  Plus,
   Receipt,
-  TrendingUp,
   Users,
   Wallet,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StatCard } from "@/components/ui/StatCard";
+import { MetricStrip } from "@/components/ui/Metric";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PaymentBadge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/Table";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
-import { Tabs } from "@/components/ui/Tabs";
+import { Segmented } from "@/components/ui/Segmented";
 import { Field, Input } from "@/components/ui/Input";
 import { SalesAreaChart } from "@/components/charts/SalesAreaChart";
 import { ActivityFeed } from "@/components/activity/ActivityFeed";
@@ -34,18 +34,18 @@ import { formatCurrency, formatDate } from "@/utils/format";
 
 const RANGES: { key: DashboardRange; label: string }[] = [
   { key: "today", label: "Today" },
-  { key: "week", label: "This week" },
-  { key: "month", label: "This month" },
-  { key: "year", label: "This year" },
+  { key: "week", label: "Week" },
+  { key: "month", label: "Month" },
+  { key: "year", label: "Year" },
   { key: "custom", label: "Custom" },
 ];
 
-const QUICK_ACTIONS: { to: string; label: string; hint: string; permission: Permission; icon: typeof Receipt }[] = [
-  { to: "/sales/new", label: "Record a sale", hint: "Add items and take payment", permission: "sales:write", icon: Receipt },
-  { to: "/products/new", label: "Add a product", hint: "New stock with prices", permission: "products:write", icon: Package },
-  { to: "/customers/new", label: "Add a customer", hint: "Track balances and history", permission: "customers:write", icon: Users },
-  { to: "/expenses/new", label: "Record an expense", hint: "Keep spending in view", permission: "expenses:write", icon: Wallet },
-  { to: "/invoices/new", label: "Create an invoice", hint: "Bill a customer", permission: "invoices:write", icon: FileText },
+const QUICK_ACTIONS: { to: string; label: string; permission: Permission; icon: typeof Receipt }[] = [
+  { to: "/sales/new", label: "Record a sale", permission: "sales:write", icon: Receipt },
+  { to: "/products/new", label: "Add a product", permission: "products:write", icon: Package },
+  { to: "/customers/new", label: "Add a customer", permission: "customers:write", icon: Users },
+  { to: "/expenses/new", label: "Record an expense", permission: "expenses:write", icon: Wallet },
+  { to: "/invoices/new", label: "Create an invoice", permission: "invoices:write", icon: FileText },
 ];
 
 function isoDaysAgo(days: number) {
@@ -76,7 +76,9 @@ function RecentSalesCard({ rows }: { rows: RecentTransaction[] }) {
     {
       key: "reference",
       header: "Reference",
-      render: (row: RecentTransaction) => <span className="font-medium text-ink-900">{row.reference}</span>,
+      render: (row: RecentTransaction) => (
+        <span className="font-medium text-ink-900">{row.reference}</span>
+      ),
     },
     { key: "customer", header: "Customer", render: (row: RecentTransaction) => row.customerName },
     {
@@ -84,7 +86,7 @@ function RecentSalesCard({ rows }: { rows: RecentTransaction[] }) {
       header: "Amount",
       align: "right" as const,
       render: (row: RecentTransaction) => (
-        <span className="font-semibold text-ink-900">{formatCurrency(row.amount)}</span>
+        <span className="font-medium text-ink-900">{formatCurrency(row.amount)}</span>
       ),
     },
     {
@@ -107,11 +109,11 @@ function RecentSalesCard({ rows }: { rows: RecentTransaction[] }) {
           <CardTitle>Recent sales</CardTitle>
           <CardDescription>The latest sales recorded in this business</CardDescription>
         </div>
-        <Link to="/sales" className="text-xs font-semibold text-brand-700 hover:underline">
+        <Link to="/sales" className="text-xs font-medium text-brand-700 hover:underline">
           View all
         </Link>
       </CardHeader>
-      <CardContent className="px-0 pb-0 pt-4">
+      <CardContent className="px-0 pb-0 pt-2">
         <DataTable
           columns={columns}
           rows={rows}
@@ -140,10 +142,7 @@ export default function OwnerDashboard() {
   );
 
   const firstName = user?.name.split(" ")[0] ?? "there";
-  const actions = useMemo(
-    () => QUICK_ACTIONS.filter((action) => can(action.permission)),
-    [can],
-  );
+  const actions = useMemo(() => QUICK_ACTIONS.filter((action) => can(action.permission)), [can]);
 
   const isEmptyWorkspace =
     !loading &&
@@ -158,161 +157,100 @@ export default function OwnerDashboard() {
       <PageHeader
         eyebrow="Overview"
         title={`${greeting()}, ${firstName}`}
-        description={
-          currentBusiness
-            ? `${currentBusiness.name} · ${todayLabel()}`
-            : todayLabel()
-        }
+        description={currentBusiness ? `${currentBusiness.name} · ${todayLabel()}` : todayLabel()}
         actions={
           <>
+            <Segmented
+              items={RANGES.map((item) => ({ key: item.key, label: item.label }))}
+              value={range}
+              onChange={(key) => setRange(key as DashboardRange)}
+            />
             {can("reports:view") ? (
-              <Link to="/reports">
-                <Button variant="secondary">View reports</Button>
+              <Link to="/reports" className="hidden sm:block">
+                <Button variant="secondary" size="sm">
+                  Reports
+                </Button>
               </Link>
             ) : null}
             {can("sales:write") ? (
               <Link to="/sales/new">
-                <Button leftIcon={<Receipt className="h-4 w-4" />}>Record sale</Button>
+                <Button size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />}>
+                  New sale
+                </Button>
               </Link>
             ) : null}
           </>
         }
       />
 
+      {range === "custom" ? (
+        <div className="flex flex-wrap items-end gap-2 rounded-lg border border-line bg-white px-4 py-3">
+          <CalendarDays className="mb-2 h-4 w-4 text-ink-400" />
+          <Field label="From" htmlFor="dash-from" className="w-36">
+            <Input id="dash-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          </Field>
+          <Field label="To" htmlFor="dash-to" className="w-36">
+            <Input id="dash-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          </Field>
+        </div>
+      ) : null}
+
       {error ? (
         <Card>
-          <CardContent>
-            <ErrorState message={error} onRetry={reload} />
-          </CardContent>
+          <ErrorState message={error} onRetry={reload} />
         </Card>
       ) : loading || !data ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="h-28 animate-pulse rounded-2xl bg-white shadow-card" />
-          ))}
+        <div className="space-y-4">
+          <div className="h-[104px] animate-pulse rounded-lg border border-line bg-white" />
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="h-72 animate-pulse rounded-lg border border-line bg-white lg:col-span-2" />
+            <div className="h-72 animate-pulse rounded-lg border border-line bg-white" />
+          </div>
         </div>
       ) : (
         <>
           {isEmptyWorkspace ? (
-            <Card className="border-brand-100 bg-brand-50/40">
-              <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
-                  <CheckCircle2 className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-ink-900">
-                    Your workspace is ready — let's add the first records
-                  </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-600">
-                    Add your products, then record a sale. Every figure on this page comes from what
-                    you enter, so nothing here is invented.
-                  </p>
-                </div>
-                {can("products:write") ? (
-                  <Link to="/products/new">
-                    <Button size="sm">Add first product</Button>
-                  </Link>
-                ) : null}
-              </CardContent>
-            </Card>
+            <div className="flex flex-col gap-3 rounded-lg border border-brand-100 bg-brand-50/50 px-4 py-3.5 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-ink-900">Your workspace is ready</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-ink-600">
+                  Add your products, then record a sale. Every figure here comes from what you enter.
+                </p>
+              </div>
+              {can("products:write") ? (
+                <Link to="/products/new">
+                  <Button size="sm" variant="secondary">
+                    Add first product
+                  </Button>
+                </Link>
+              ) : null}
+            </div>
           ) : null}
 
-          <Card>
-            <CardContent className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-center gap-2 text-[13px] font-medium text-ink-600">
-                <CalendarDays className="h-4 w-4 text-ink-400" />
-                Sales period
-              </div>
-              <div className="flex flex-wrap items-end gap-3">
-                <Tabs items={RANGES} value={range} onChange={(key) => setRange(key as DashboardRange)} />
-                {range === "custom" ? (
-                  <div className="flex items-end gap-2">
-                    <Field label="From" htmlFor="dash-from">
-                      <Input
-                        id="dash-from"
-                        type="date"
-                        value={from}
-                        onChange={(event) => setFrom(event.target.value)}
-                      />
-                    </Field>
-                    <Field label="To" htmlFor="dash-to">
-                      <Input
-                        id="dash-to"
-                        type="date"
-                        value={to}
-                        onChange={(event) => setTo(event.target.value)}
-                      />
-                    </Field>
-                  </div>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
+          <MetricStrip
+            items={[
+              {
+                label: "Revenue",
+                value: formatCurrency(data.stats.revenue),
+                hint: data.periodLabel,
+              },
+              { label: "Sales", value: String(data.stats.sales), hint: "recorded" },
+              { label: "Expenses", value: formatCurrency(data.stats.expenses), hint: data.periodLabel },
+              {
+                label: "Profit",
+                value: formatCurrency(data.stats.profit),
+                hint: "Revenue − expenses",
+                tone: data.stats.profit < 0 ? "negative" : "default",
+              },
+              {
+                label: "Outstanding",
+                value: formatCurrency(data.stats.outstanding),
+                hint: `${data.stats.customers} customer${data.stats.customers === 1 ? "" : "s"}`,
+              },
+            ]}
+          />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              label="Revenue"
-              value={formatCurrency(data.stats.revenue)}
-              change={data.changes.revenue ?? undefined}
-              icon={<TrendingUp className="h-4 w-4" />}
-              tone="brand"
-              hint={data.periodLabel}
-            />
-            <StatCard
-              label="Total sales"
-              value={String(data.stats.sales)}
-              change={data.changes.sales ?? undefined}
-              icon={<Receipt className="h-4 w-4" />}
-              tone="accent"
-              hint="sales recorded"
-            />
-            <StatCard
-              label="Expenses"
-              value={formatCurrency(data.stats.expenses)}
-              change={data.changes.expenses ?? undefined}
-              invertChange
-              icon={<Wallet className="h-4 w-4" />}
-              tone="amber"
-              hint={data.periodLabel}
-            />
-            <StatCard
-              label="Profit"
-              value={formatCurrency(data.stats.profit)}
-              icon={<TrendingUp className="h-4 w-4" />}
-              tone={data.stats.profit >= 0 ? "sky" : "rose"}
-              hint="Revenue minus expenses"
-            />
-            <StatCard
-              label="Products"
-              value={String(data.stats.products)}
-              icon={<Package className="h-4 w-4" />}
-              tone="violet"
-              hint="in your catalogue"
-            />
-            <StatCard
-              label="Low stock"
-              value={String(data.stats.lowStock)}
-              icon={<AlertTriangle className="h-4 w-4" />}
-              tone="amber"
-              hint="at or below reorder level"
-            />
-            <StatCard
-              label="Customers who owe you"
-              value={formatCurrency(data.stats.outstanding)}
-              icon={<CreditCard className="h-4 w-4" />}
-              tone="rose"
-              hint={`${data.stats.customers} customer${data.stats.customers === 1 ? "" : "s"}`}
-            />
-            <StatCard
-              label="Customers"
-              value={String(data.stats.customers)}
-              icon={<Users className="h-4 w-4" />}
-              tone="brand"
-              hint="in this business"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader>
                 <div>
@@ -322,20 +260,22 @@ export default function OwnerDashboard() {
                 {can("reports:view") ? (
                   <Link
                     to="/reports"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline"
                   >
-                    Full report <ArrowRight className="h-3.5 w-3.5" />
+                    Full report <ArrowRight className="h-3 w-3" />
                   </Link>
                 ) : null}
               </CardHeader>
               <CardContent>
                 {data.stats.sales ? (
-                  <SalesAreaChart data={data.series.map((point) => ({ label: point.label, revenue: point.revenue }))} />
+                  <SalesAreaChart
+                    data={data.series.map((point) => ({ label: point.label, revenue: point.revenue }))}
+                  />
                 ) : (
                   <EmptyState
                     title="No sales in this period"
                     description="Record a sale, or choose a different period to see earlier figures."
-                    icon={<Receipt className="h-5 w-5" />}
+                    icon={<Receipt className="h-[18px] w-[18px]" />}
                     action={
                       can("sales:write") ? (
                         <Link to="/sales/new">
@@ -348,44 +288,61 @@ export default function OwnerDashboard() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <div>
+            <div className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>At a glance</CardTitle>
+                </CardHeader>
+                <dl className="divide-y divide-line">
+                  {[
+                    { label: "Products", value: String(data.stats.products), to: "/products" },
+                    { label: "Low stock", value: String(data.stats.lowStock), to: "/inventory" },
+                    { label: "Customers", value: String(data.stats.customers), to: "/customers" },
+                  ].map((row) => (
+                    <div key={row.label} className="flex items-center justify-between px-4 py-2.5 sm:px-5">
+                      <dt className="text-sm text-ink-500">{row.label}</dt>
+                      <dd className="flex items-center gap-2">
+                        <span className="tnum text-sm font-medium text-ink-900">{row.value}</span>
+                        <Link to={row.to} aria-label={`Open ${row.label}`} className="text-ink-300 hover:text-brand-700">
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </Card>
+
+              <Card>
+                <CardHeader>
                   <CardTitle>Quick actions</CardTitle>
-                  <CardDescription>Jump straight into the work</CardDescription>
+                </CardHeader>
+                <div className="p-1.5">
+                  {actions.length ? (
+                    actions.map((action) => {
+                      const Icon = action.icon;
+                      return (
+                        <Link
+                          key={action.to}
+                          to={action.to}
+                          className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900"
+                        >
+                          <Icon className="h-4 w-4 text-ink-400" strokeWidth={1.75} />
+                          <span className="flex-1 truncate">{action.label}</span>
+                          <ArrowRight className="h-3.5 w-3.5 text-ink-300" />
+                        </Link>
+                      );
+                    })
+                  ) : (
+                    <p className="px-2.5 py-4 text-xs leading-relaxed text-ink-500">
+                      Your role does not create records. Use the sidebar to open your sections.
+                    </p>
+                  )}
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-1.5 pt-2">
-                {actions.length ? (
-                  actions.map((action) => {
-                    const Icon = action.icon;
-                    return (
-                      <Link
-                        key={action.to}
-                        to={action.to}
-                        className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-ink-50"
-                      >
-                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-semibold text-ink-800">{action.label}</span>
-                          <span className="block text-[11px] text-ink-400">{action.hint}</span>
-                        </span>
-                        <ArrowRight className="h-4 w-4 text-ink-300 transition group-hover:text-brand-600" />
-                      </Link>
-                    );
-                  })
-                ) : (
-                  <p className="py-6 text-center text-xs text-ink-500">
-                    Your role does not create records. Open the sections in the sidebar to see your work.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+              </Card>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-3">
             <RecentSalesCard rows={data.recentSales} />
 
             <Card>
@@ -394,25 +351,21 @@ export default function OwnerDashboard() {
                   <CardTitle>Low stock</CardTitle>
                   <CardDescription>Reorder before these run out</CardDescription>
                 </div>
-                <Link to="/inventory" className="text-xs font-semibold text-brand-700 hover:underline">
+                <Link to="/inventory" className="text-xs font-medium text-brand-700 hover:underline">
                   Manage
                 </Link>
               </CardHeader>
-              <CardContent className="pt-4">
+              <CardContent className="pt-2">
                 {data.lowStockProducts.length ? (
-                  <ul className="space-y-2.5">
+                  <ul className="divide-y divide-line">
                     {data.lowStockProducts.map((product) => (
-                      <li key={product.id} className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                          <AlertTriangle className="h-4 w-4" />
-                        </span>
+                      <li key={product.id} className="flex items-center gap-2 py-2.5">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-medium text-ink-800">{product.name}</p>
-                          <p className="text-[11px] text-ink-400">Reorder at {product.reorderLevel}</p>
+                          <p className="truncate text-sm text-ink-800">{product.name}</p>
+                          <p className="text-2xs text-ink-400">Reorder at {product.reorderLevel}</p>
                         </div>
-                        <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
-                          {product.quantity} left
-                        </span>
+                        <span className="tnum text-xs font-medium text-amber-700">{product.quantity} left</span>
                       </li>
                     ))}
                   </ul>
@@ -427,7 +380,7 @@ export default function OwnerDashboard() {
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader>
                 <div>
@@ -435,7 +388,7 @@ export default function OwnerDashboard() {
                   <CardDescription>Sales, stock changes, payments and expenses</CardDescription>
                 </div>
               </CardHeader>
-              <CardContent className="pt-2">
+              <CardContent className="pt-3">
                 <ActivityFeed events={data.activity} />
               </CardContent>
             </Card>
@@ -446,19 +399,25 @@ export default function OwnerDashboard() {
                   <CardTitle>Customers who owe you</CardTitle>
                   <CardDescription>Unpaid balances on recorded sales</CardDescription>
                 </div>
+                <CreditCard className="h-4 w-4 text-ink-300" />
               </CardHeader>
-              <CardContent className="space-y-3 pt-2">
+              <CardContent className="pt-1">
                 {data.outstandingCustomers.length ? (
-                  data.outstandingCustomers.map((customer) => (
-                    <Link
-                      key={customer.id}
-                      to={`/customers/${customer.id}`}
-                      className="flex items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-[13px] transition hover:bg-ink-50"
-                    >
-                      <span className="truncate text-ink-700">{customer.name}</span>
-                      <span className="font-semibold text-rose-600">{formatCurrency(customer.outstanding)}</span>
-                    </Link>
-                  ))
+                  <ul className="divide-y divide-line">
+                    {data.outstandingCustomers.map((customer) => (
+                      <li key={customer.id}>
+                        <Link
+                          to={`/customers/${customer.id}`}
+                          className="flex items-center justify-between gap-3 py-2.5 text-sm transition-colors hover:text-ink-900"
+                        >
+                          <span className="truncate text-ink-700">{customer.name}</span>
+                          <span className="tnum font-medium text-rose-600">
+                            {formatCurrency(customer.outstanding)}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
                   <p className="py-6 text-center text-xs text-ink-500">
                     Nothing outstanding. Part-paid and unpaid sales appear here.

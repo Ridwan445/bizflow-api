@@ -21,13 +21,13 @@ export function Switch({ checked, onChange, label, description }: SwitchProps) {
         aria-label={label}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition",
-          checked ? "bg-brand-600" : "bg-ink-200",
+          "relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors",
+          checked ? "bg-brand-700" : "bg-ink-300",
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition",
+            "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
             checked ? "left-[1.125rem]" : "left-0.5",
           )}
         />

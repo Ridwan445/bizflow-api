@@ -16,7 +16,7 @@ interface TabsProps {
 export function Tabs({ items, value, onChange, className }: TabsProps) {
   return (
     <div className={cn("overflow-x-auto", className)}>
-      <div role="tablist" className="flex min-w-max items-center gap-1 border-b border-ink-200/70">
+      <div role="tablist" className="flex min-w-max items-center gap-5 border-b border-line">
         {items.map((item) => {
           const active = item.key === value;
           return (
@@ -27,26 +27,20 @@ export function Tabs({ items, value, onChange, className }: TabsProps) {
               aria-selected={active}
               onClick={() => onChange(item.key)}
               className={cn(
-                "relative whitespace-nowrap px-3 py-2.5 text-[13px] font-semibold transition",
-                active ? "text-brand-700" : "text-ink-500 hover:text-ink-800",
+                "relative -mb-px whitespace-nowrap border-b-2 py-2.5 text-sm font-medium transition-colors",
+                active
+                  ? "border-brand-700 text-ink-900"
+                  : "border-transparent text-ink-500 hover:border-ink-300 hover:text-ink-800",
               )}
             >
               <span className="inline-flex items-center gap-1.5">
                 {item.label}
                 {typeof item.count === "number" ? (
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
-                      active ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-500",
-                    )}
-                  >
+                  <span className={cn("tnum text-2xs", active ? "text-brand-700" : "text-ink-400")}>
                     {item.count}
                   </span>
                 ) : null}
               </span>
-              {active ? (
-                <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand-600" />
-              ) : null}
             </button>
           );
         })}

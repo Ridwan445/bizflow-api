@@ -111,7 +111,7 @@ export default function LoginPage() {
             <input
               type="checkbox"
               defaultChecked
-              className="h-4 w-4 rounded border-ink-300 text-brand-600"
+              className="h-4 w-4 rounded-sm border-ink-300 accent-brand-700"
             />
             Keep me signed in
           </label>

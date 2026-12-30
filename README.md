@@ -36,6 +36,27 @@ under the key `bizflow.workspace.v2`. It behaves like the API — same method na
 same shapes, same loading and error paths — so switching to the real backend does
 not touch a single page. Clearing site data resets the workspace.
 
+## Design system
+
+The interface follows the logo: black wordmark, teal mark. Tokens live in
+`tailwind.config.js` and `src/index.css`; pages compose the primitives in
+`src/components/ui` instead of styling themselves.
+
+- **Colour** — `brand` is the logo teal (`#0ca8a7`), used for primary actions,
+  the active navigation item and meaningful statuses only. `ink` is a warm
+  neutral grey for text, borders and surfaces; `canvas` (`#f7f7f5`) is the page
+  background. Statuses use the semantic `emerald` / `amber` / `rose` / `sky`
+  tones.
+- **Surfaces** — one panel style: `rounded-lg border border-line bg-white`, no
+  drop shadows. Hierarchy comes from spacing, type and hairline dividers.
+- **Type** — Inter with a compact scale (`text-sm` 13px body, `text-2xl` page
+  titles, `text-2xs` labels). Figures use tabular numerals (`.tnum`).
+- **Controls** — `h-9` inputs and buttons, `rounded-md`, one focus ring.
+- **Icons** — Lucide only, 16px in navigation and 14px inline, stroke `1.75`.
+- **Navigation** — one grouped list (`src/components/layout/navItems.tsx`)
+  filtered by the active membership's role and permissions; the role decides
+  which groups and labels appear.
+
 ## Environment variables
 
 Copy `.env.example` to `.env` and adjust:

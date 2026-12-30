@@ -2,7 +2,8 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { ChartTooltip } from "./ChartTooltip";
 import { formatCurrency } from "@/utils/format";
 
-const COLORS = ["#4660FE", "#0ca8a7", "#7d89fd", "#38c9c6", "#a3aeff", "#71dfdb", "#c6ceff"];
+/* One hue, stepped — a report should read as a single system, not a palette. */
+const COLORS = ["#0a6d6f", "#0ca8a7", "#3bc1bf", "#75d7d4", "#ace7e4", "#d1d1ca", "#a5a59d"];
 
 interface CategoryDonutChartProps {
   data: { name: string; value: number }[];
@@ -20,7 +21,7 @@ export function CategoryDonutChart({ data, height = 220 }: CategoryDonutChartPro
             data={data}
             dataKey="value"
             nameKey="name"
-            innerRadius="58%"
+            innerRadius="60%"
             outerRadius="88%"
             paddingAngle={2}
             stroke="none"
@@ -36,12 +37,12 @@ export function CategoryDonutChart({ data, height = 220 }: CategoryDonutChartPro
         {data.slice(0, 5).map((entry, index) => (
           <li key={entry.name} className="flex items-center gap-2 text-xs">
             <span
-              className="h-2 w-2 rounded-full"
+              className="h-2 w-2 rounded-sm"
               style={{ background: COLORS[index % COLORS.length] }}
             />
             <span className="flex-1 truncate text-ink-600">{entry.name}</span>
-            <span className="font-semibold text-ink-800">{formatCurrency(entry.value)}</span>
-            <span className="w-9 text-right text-ink-400">
+            <span className="tnum font-medium text-ink-800">{formatCurrency(entry.value)}</span>
+            <span className="tnum w-8 text-right text-ink-400">
               {total ? Math.round((entry.value / total) * 100) : 0}%
             </span>
           </li>

@@ -109,13 +109,13 @@ export default function CustomerDetailPage() {
     return (
       <div className="space-y-5">
         <div className="h-8 w-48 animate-pulse rounded-lg bg-ink-100" />
-        <div className="h-28 animate-pulse rounded-2xl bg-white shadow-card" />
+        <div className="h-28 animate-pulse rounded-lg border border-line bg-white" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-28 animate-pulse rounded-2xl bg-white shadow-card" />
+            <div key={index} className="h-28 animate-pulse rounded-lg border border-line bg-white" />
           ))}
         </div>
-        <div className="h-64 animate-pulse rounded-2xl bg-white shadow-card" />
+        <div className="h-64 animate-pulse rounded-lg border border-line bg-white" />
       </div>
     );
   }

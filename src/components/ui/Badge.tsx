@@ -5,11 +5,11 @@ import type { PaymentStatus, StaffStatus } from "@/types";
 type Tone = "brand" | "accent" | "neutral" | "success" | "warning" | "danger" | "info";
 
 const TONES: Record<Tone, string> = {
-  brand: "bg-brand-50 text-brand-700 ring-brand-100",
-  accent: "bg-accent-50 text-accent-700 ring-accent-100",
-  neutral: "bg-ink-100 text-ink-600 ring-ink-200/60",
+  brand: "bg-brand-50 text-brand-800 ring-brand-100",
+  accent: "bg-brand-50 text-brand-800 ring-brand-100",
+  neutral: "bg-ink-100 text-ink-600 ring-ink-200/70",
   success: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  warning: "bg-amber-50 text-amber-700 ring-amber-100",
+  warning: "bg-amber-50 text-amber-800 ring-amber-100",
   danger: "bg-rose-50 text-rose-700 ring-rose-100",
   info: "bg-sky-50 text-sky-700 ring-sky-100",
 };
@@ -26,7 +26,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-medium ring-1 ring-inset",
         TONES[tone],
         className,
       )}

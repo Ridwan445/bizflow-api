@@ -17,10 +17,10 @@ import { formatDate, formatDateTime } from "@/utils/format";
 function DetailSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="h-16 animate-pulse rounded-2xl bg-white shadow-card" />
+      <div className="h-16 animate-pulse rounded-lg border border-line bg-white" />
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="h-64 animate-pulse rounded-2xl bg-white shadow-card lg:col-span-2" />
-        <div className="h-64 animate-pulse rounded-2xl bg-white shadow-card" />
+        <div className="h-64 animate-pulse rounded-lg border border-line bg-white lg:col-span-2" />
+        <div className="h-64 animate-pulse rounded-lg border border-line bg-white" />
       </div>
     </div>
   );

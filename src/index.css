@@ -12,23 +12,41 @@
   }
 
   body {
-    @apply bg-ink-50/70 font-sans text-ink-800 antialiased;
+    @apply bg-canvas font-sans text-ink-800 antialiased;
+    font-feature-settings: "cv05" 1, "cv11" 1, "ss01" 1;
   }
 
   ::selection {
-    @apply bg-brand-200 text-brand-900;
+    @apply bg-brand-100 text-brand-900;
   }
 
   /* Keep focus visible without the default heavy outline */
   :focus-visible {
     outline: none;
   }
+
+  /* Figures in tables and metrics line up like a ledger */
+  table,
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* One quiet panel style, used everywhere a surface is needed. */
+  .panel {
+    @apply rounded-lg border border-line bg-white;
+  }
+
+  .hairline {
+    @apply border-line;
+  }
 }
 
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #d5d9e2 transparent;
+    scrollbar-color: #d1d1ca transparent;
   }
 
   .scrollbar-thin::-webkit-scrollbar {
@@ -37,7 +55,7 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: #d5d9e2;
+    background-color: #d1d1ca;
     border-radius: 9999px;
   }
 }

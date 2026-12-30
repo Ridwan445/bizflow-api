@@ -84,14 +84,14 @@ function RequirePermission({ permission, children }: { permission: Permission; c
   const { can } = usePermissions();
 
   if (isLoading) {
-    return <div className="h-40 animate-pulse rounded-2xl border border-ink-200/70 bg-white shadow-card" />;
+    return <div className="h-40 animate-pulse rounded-lg border border-line bg-white" />;
   }
 
   if (!can(permission)) {
     return (
       <Card>
         <CardContent className="flex flex-col items-center px-6 py-14 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+          <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
             <ShieldAlert className="h-6 w-6" />
           </span>
           <p className="mt-4 text-sm font-semibold text-ink-900">This section is not available to you</p>

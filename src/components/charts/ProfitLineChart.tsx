@@ -20,44 +20,40 @@ export function ProfitLineChart({ data, height = 260 }: ProfitLineChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="4 6" stroke="#eceef2" vertical={false} />
+        <CartesianGrid strokeDasharray="3 4" stroke="#f1f1ee" vertical={false} />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
-          tick={{ fill: "#8492a7", fontSize: 11 }}
+          tick={{ fill: "#a5a59d", fontSize: 11 }}
           dy={6}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
-          tick={{ fill: "#8492a7", fontSize: 11 }}
+          tick={{ fill: "#a5a59d", fontSize: 11 }}
           tickFormatter={(value: number) => formatCompact(value)}
           width={52}
         />
         <Tooltip content={<ChartTooltip />} />
-        <Legend
-          iconType="circle"
-          iconSize={8}
-          wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
-        />
+        <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
         <Line
           type="monotone"
           dataKey="revenue"
           name="Revenue"
-          stroke="#4660FE"
-          strokeWidth={2.4}
+          stroke="#078a8b"
+          strokeWidth={1.8}
           dot={false}
-          activeDot={{ r: 4 }}
+          activeDot={{ r: 3.5 }}
         />
         <Line
           type="monotone"
           dataKey="expenses"
           name="Expenses"
-          stroke="#0ca8a7"
-          strokeWidth={2.4}
+          stroke="#b45309"
+          strokeWidth={1.8}
           dot={false}
-          activeDot={{ r: 4 }}
+          activeDot={{ r: 3.5 }}
         />
       </LineChart>
     </ResponsiveContainer>

@@ -26,14 +26,14 @@ interface DataTableProps<T> {
 
 function SkeletonRows({ columns }: { columns: number }) {
   return (
-    <div className="divide-y divide-ink-100">
-      {Array.from({ length: 6 }).map((_, rowIndex) => (
+    <div className="divide-y divide-line">
+      {Array.from({ length: 5 }).map((_, rowIndex) => (
         <div key={rowIndex} className="flex items-center gap-4 px-4 py-3.5">
           {Array.from({ length: columns }).map((__, cellIndex) => (
             <div
               key={cellIndex}
               className={cn(
-                "h-3.5 animate-pulse rounded bg-ink-100",
+                "h-3 animate-pulse rounded-sm bg-ink-100",
                 cellIndex === 0 ? "w-2/5" : "flex-1",
               )}
             />
@@ -75,15 +75,15 @@ export function DataTable<T>({
     <div>
       {/* Desktop table */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse text-left text-sm">
+        <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-ink-100">
+            <tr>
               {columns.map((column) => (
                 <th
                   key={column.key}
                   scope="col"
                   className={cn(
-                    "whitespace-nowrap px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-400",
+                    "whitespace-nowrap px-4 py-2 text-2xs font-medium uppercase tracking-[0.07em] text-ink-500",
                     column.align === "right" && "text-right",
                     column.align === "center" && "text-center",
                   )}
@@ -93,21 +93,18 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-100">
+          <tbody className="divide-y divide-line border-t border-line">
             {rows.map((row) => (
               <tr
                 key={keyFor(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={cn(
-                  "transition",
-                  onRowClick && "cursor-pointer hover:bg-ink-50/70",
-                )}
+                className={cn("transition-colors", onRowClick && "cursor-pointer hover:bg-ink-50/70")}
               >
                 {columns.map((column) => (
                   <td
                     key={column.key}
                     className={cn(
-                      "px-4 py-3 align-middle text-ink-700",
+                      "px-4 py-3 align-middle text-sm text-ink-600",
                       column.align === "right" && "text-right",
                       column.align === "center" && "text-center",
                       column.className,
@@ -122,20 +119,20 @@ export function DataTable<T>({
         </table>
       </div>
 
-      {/* Mobile cards */}
-      <div className="divide-y divide-ink-100 md:hidden">
+      {/* Mobile list — the same record, stacked */}
+      <div className="divide-y divide-line border-t border-line md:hidden">
         {rows.map((row) => (
           <div
             key={keyFor(row)}
             onClick={onRowClick ? () => onRowClick(row) : undefined}
-            className={cn("px-4 py-3.5", onRowClick && "cursor-pointer active:bg-ink-50")}
+            className={cn("px-4 py-3", onRowClick && "cursor-pointer active:bg-ink-50")}
           >
-            <div className="text-sm font-semibold text-ink-900">{columns[0]?.render(row)}</div>
-            <dl className="mt-2 space-y-1.5">
+            <div className="text-sm font-medium text-ink-900">{columns[0]?.render(row)}</div>
+            <dl className="mt-1.5 space-y-1">
               {columns.slice(1).map((column) => (
-                <div key={column.key} className="flex items-start justify-between gap-3">
-                  <dt className="text-[11px] uppercase tracking-wide text-ink-400">{column.header}</dt>
-                  <dd className="text-right text-xs font-medium text-ink-700">{column.render(row)}</dd>
+                <div key={column.key} className="flex items-baseline justify-between gap-3">
+                  <dt className="text-2xs uppercase tracking-[0.06em] text-ink-400">{column.header}</dt>
+                  <dd className="text-right text-xs text-ink-600">{column.render(row)}</dd>
                 </div>
               ))}
             </dl>

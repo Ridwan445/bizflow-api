@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/utils/format";
 
 interface PaginationProps {
@@ -37,10 +38,8 @@ export function Pagination({
         onClick={() => onPageChange(index)}
         aria-current={index === page ? "page" : undefined}
         className={cn(
-          "h-8 min-w-8 rounded-lg px-2 text-xs font-semibold transition",
-          index === page
-            ? "bg-brand-600 text-white"
-            : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
+          "tnum h-7 min-w-7 rounded-sm px-1.5 text-xs font-medium transition-colors",
+          index === page ? "bg-ink-900 text-white" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
         )}
       >
         {index}
@@ -51,22 +50,20 @@ export function Pagination({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 border-t border-ink-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >
       <div className="flex items-center gap-3 text-xs text-ink-500">
-        <span>
-          Showing <span className="font-semibold text-ink-700">{start}</span>–
-          <span className="font-semibold text-ink-700">{end}</span> of{" "}
-          <span className="font-semibold text-ink-700">{total}</span>
+        <span className="tnum">
+          {start}–{end} of {total}
         </span>
         {onPageSizeChange ? (
           <select
             value={pageSize}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
             aria-label="Rows per page"
-            className="rounded-lg border border-ink-200 bg-white px-2 py-1 text-xs text-ink-600 outline-none focus:border-brand-400"
+            className="rounded-sm border border-line bg-white px-1.5 py-1 text-xs text-ink-600 outline-none focus:border-brand-500"
           >
             {[8, 12, 20, 50].map((size) => (
               <option key={size} value={size}>
@@ -81,18 +78,20 @@ export function Pagination({
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="h-8 rounded-lg border border-ink-200 px-2.5 text-xs font-semibold text-ink-600 transition hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40"
+          aria-label="Previous page"
+          className="flex h-7 w-7 items-center justify-center rounded-sm border border-line text-ink-600 transition-colors hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Prev
+          <ChevronLeft className="h-3.5 w-3.5" />
         </button>
-        <div className="flex items-center gap-0.5">{pages}</div>
+        <div className="flex items-center gap-0.5 px-1">{pages}</div>
         <button
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= pageCount}
-          className="h-8 rounded-lg border border-ink-200 px-2.5 text-xs font-semibold text-ink-600 transition hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40"
+          aria-label="Next page"
+          className="flex h-7 w-7 items-center justify-center rounded-sm border border-line text-ink-600 transition-colors hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Next
+          <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>

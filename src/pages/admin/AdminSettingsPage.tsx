@@ -17,8 +17,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 function FormSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="h-48 animate-pulse rounded-2xl bg-white shadow-card" />
-      <div className="h-64 animate-pulse rounded-2xl bg-white shadow-card" />
+      <div className="h-48 animate-pulse rounded-lg border border-line bg-white" />
+      <div className="h-64 animate-pulse rounded-lg border border-line bg-white" />
     </div>
   );
 }

@@ -65,11 +65,11 @@ function ReportSkeleton() {
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="h-28 animate-pulse rounded-2xl border border-ink-200/70 bg-white shadow-card" />
+          <div key={index} className="h-28 animate-pulse rounded-lg border border-line bg-white" />
         ))}
       </div>
-      <div className="h-72 animate-pulse rounded-2xl border border-ink-200/70 bg-white shadow-card" />
-      <div className="h-56 animate-pulse rounded-2xl border border-ink-200/70 bg-white shadow-card" />
+      <div className="h-72 animate-pulse rounded-lg border border-line bg-white" />
+      <div className="h-56 animate-pulse rounded-lg border border-line bg-white" />
     </div>
   );
 }

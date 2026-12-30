@@ -15,13 +15,13 @@ import type { ActivityEvent, ActivityType } from "@/types";
 import { formatDateTime } from "@/utils/format";
 
 const ICONS: Record<ActivityType, ReactNode> = {
-  SALE: <ShoppingCart className="h-4 w-4 text-brand-600" />,
-  PAYMENT: <BadgeDollarSign className="h-4 w-4 text-emerald-600" />,
-  PRODUCT: <Package className="h-4 w-4 text-sky-600" />,
-  STOCK: <AlertTriangle className="h-4 w-4 text-amber-600" />,
-  CUSTOMER: <UserPlus className="h-4 w-4 text-violet-600" />,
-  EXPENSE: <Wallet className="h-4 w-4 text-rose-600" />,
-  INVOICE: <FileText className="h-4 w-4 text-brand-600" />,
+  SALE: <ShoppingCart className="h-4 w-4 text-ink-500" />,
+  PAYMENT: <BadgeDollarSign className="h-4 w-4 text-ink-500" />,
+  PRODUCT: <Package className="h-4 w-4 text-ink-500" />,
+  STOCK: <AlertTriangle className="h-4 w-4 text-ink-500" />,
+  CUSTOMER: <UserPlus className="h-4 w-4 text-ink-500" />,
+  EXPENSE: <Wallet className="h-4 w-4 text-ink-500" />,
+  INVOICE: <FileText className="h-4 w-4 text-ink-500" />,
   STAFF: <Users className="h-4 w-4 text-ink-500" />,
   BUSINESS: <Building2 className="h-4 w-4 text-ink-500" />,
   PLATFORM: <ShieldCheck className="h-4 w-4 text-ink-500" />,

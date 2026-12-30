@@ -8,7 +8,7 @@ import type {
 import { cn } from "@/utils/format";
 
 const CONTROL =
-  "w-full rounded-xl border bg-white px-3.5 text-sm text-ink-900 shadow-sm outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-ink-50";
+  "w-full rounded-md border bg-white px-3 text-sm text-ink-900 outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-500";
 
 interface FieldProps {
   label?: string;
@@ -24,7 +24,7 @@ export function Field({ label, htmlFor, error, hint, required, className, childr
   return (
     <div className={cn("space-y-1.5", className)}>
       {label ? (
-        <label htmlFor={htmlFor} className="block text-[13px] font-medium text-ink-700">
+        <label htmlFor={htmlFor} className="block text-xs font-medium text-ink-600">
           {label}
           {required ? <span className="ml-0.5 text-rose-500">*</span> : null}
         </label>
@@ -52,7 +52,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className="relative">
       {icon ? (
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">
+        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400">
           {icon}
         </span>
       ) : null}
@@ -60,10 +60,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         ref={ref}
         className={cn(
           CONTROL,
-          "h-10",
-          icon && "pl-9",
+          "h-9",
+          icon && "pl-8",
           rightSlot && "pr-10",
-          error ? "border-rose-300 focus:border-rose-400 focus:ring-rose-500/15" : "border-ink-200",
+          error ? "border-rose-300 focus:border-rose-400 focus:ring-rose-500/15" : "border-line",
           className,
         )}
         {...props}
@@ -80,7 +80,7 @@ export const Textarea = forwardRef<
   return (
     <textarea
       ref={ref}
-      className={cn(CONTROL, "min-h-24 py-2.5", error ? "border-rose-300" : "border-ink-200", className)}
+      className={cn(CONTROL, "min-h-24 py-2", error ? "border-rose-300" : "border-line", className)}
       {...props}
     />
   );
@@ -95,13 +95,13 @@ export const Select = forwardRef<
       ref={ref}
       className={cn(
         CONTROL,
-        "h-10 appearance-none bg-[length:16px] bg-[right_0.75rem_center] bg-no-repeat pr-9",
-        error ? "border-rose-300" : "border-ink-200",
+        "h-9 appearance-none bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat pr-8",
+        error ? "border-rose-300" : "border-line",
         className,
       )}
       style={{
         backgroundImage:
-          "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2366758c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")",
+          "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d7d74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")",
       }}
       {...props}
     >

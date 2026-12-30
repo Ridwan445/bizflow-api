@@ -21,34 +21,34 @@ export function SalesAreaChart({ data, height = 240 }: SalesAreaChartProps) {
       <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
         <defs>
           <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4660FE" stopOpacity={0.28} />
-            <stop offset="100%" stopColor="#4660FE" stopOpacity={0} />
+            <stop offset="0%" stopColor="#078a8b" stopOpacity={0.14} />
+            <stop offset="100%" stopColor="#078a8b" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid strokeDasharray="4 6" stroke="#eceef2" vertical={false} />
+        <CartesianGrid strokeDasharray="3 4" stroke="#f1f1ee" vertical={false} />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
-          tick={{ fill: "#8492a7", fontSize: 11 }}
+          tick={{ fill: "#a5a59d", fontSize: 11 }}
           dy={6}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
-          tick={{ fill: "#8492a7", fontSize: 11 }}
+          tick={{ fill: "#a5a59d", fontSize: 11 }}
           tickFormatter={(value: number) => formatCompact(value)}
           width={52}
         />
-        <Tooltip content={<ChartTooltip />} cursor={{ stroke: "#c6ceff", strokeWidth: 1 }} />
+        <Tooltip content={<ChartTooltip />} cursor={{ stroke: "#d1d1ca", strokeWidth: 1 }} />
         <Area
           type="monotone"
           dataKey="revenue"
           name="Revenue"
-          stroke="#4660FE"
-          strokeWidth={2.4}
+          stroke="#078a8b"
+          strokeWidth={1.8}
           fill="url(#revenueFill)"
-          activeDot={{ r: 4, strokeWidth: 2, stroke: "#ffffff" }}
+          activeDot={{ r: 3.5, strokeWidth: 2, stroke: "#ffffff" }}
         />
       </AreaChart>
     </ResponsiveContainer>

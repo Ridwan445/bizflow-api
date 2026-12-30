@@ -41,7 +41,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
-        className="absolute inset-0 bg-ink-950/40 backdrop-blur-[2px] animate-[fade-in-fast_150ms_ease-out]"
+        className="absolute inset-0 animate-fade-in-fast bg-ink-950/35"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -50,26 +50,26 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "relative w-full animate-[fade-in_180ms_ease-out] rounded-t-2xl bg-white shadow-pop sm:rounded-2xl",
+          "relative w-full animate-fade-in rounded-t-xl border border-line bg-white shadow-pop sm:rounded-xl",
           SIZES[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4 px-5 pt-5">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5">
           <div>
-            {title ? <h2 className="text-base font-semibold text-ink-900">{title}</h2> : null}
-            {description ? <p className="mt-1 text-xs text-ink-500">{description}</p> : null}
+            {title ? <h2 className="text-sm font-semibold text-ink-900">{title}</h2> : null}
+            {description ? <p className="mt-0.5 text-xs text-ink-500">{description}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-ink-400 transition hover:bg-ink-100 hover:text-ink-700"
+            className="-mr-1 rounded-md p-1 text-ink-400 transition hover:bg-ink-100 hover:text-ink-700"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
-        {footer ? <div className="border-t border-ink-100 px-5 py-3">{footer}</div> : null}
+        {footer ? <div className="border-t border-line px-5 py-3">{footer}</div> : null}
       </div>
     </div>,
     document.body,
